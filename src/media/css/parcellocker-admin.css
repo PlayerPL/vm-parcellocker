@@ -1,0 +1,79 @@
+/**
+ * Admin configuration layout styles for Parcel Locker Shipping for VirtueMart (InPost).
+ *
+ * @package     Joomla.Plugin.VmShipment.Parcellocker
+ * @license     GNU General Public License version 2; see LICENSE
+ * SPDX-License-Identifier: GPL-2.0-only
+ */
+
+#adminForm .control-field .control-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	width: 100%;
+	box-sizing: border-box;
+	margin-top: 15px;
+}
+
+#adminForm .control-field .control-label {
+	float: none;
+	flex: 0 0 250px;
+	width: 250px;
+	padding: 0 15px 0 0;
+	box-sizing: border-box;
+}
+
+#adminForm .control-field .control-input {
+	float: none;
+	flex: 1 1 320px;
+	min-width: min(320px, 100%);
+	max-width: 560px;
+	margin: 0;
+	box-sizing: border-box;
+}
+
+#adminForm .control-field .control-input select {
+	min-width: 280px;
+	max-width: 100%;
+}
+
+#adminForm .control-field .control-input .chosen-container,
+#adminForm .control-field .control-input .chzn-container,
+#adminForm .control-field .control-input .choices {
+	width: 100% !important;
+	min-width: 280px;
+}
+
+#adminForm .control-field .control-input .chosen-drop,
+#adminForm .control-field .control-input .chzn-drop {
+	width: 100% !important;
+	min-width: 280px;
+}
+
+#adminForm .control-field .control-input .chosen-container-multi .chosen-choices li.search-field:only-child,
+#adminForm .control-field .control-input .chzn-container-multi .chzn-choices li.search-field:only-child {
+	width: 100%;
+}
+
+#adminForm .control-field .control-input .chosen-container-multi .chosen-choices li.search-field input.default,
+#adminForm .control-field .control-input .chzn-container-multi .chzn-choices li.search-field input.default {
+	width: 100% !important;
+	min-width: 240px;
+	height: auto;
+	min-height: 26px;
+	box-sizing: border-box;
+}
+
+#adminForm .control-field .control-input .chosen-container-multi .chosen-choices li.search-field input[type="text"],
+#adminForm .control-field .control-input .chzn-container-multi .chzn-choices li.search-field input[type="text"] {
+	min-width: 120px;
+	min-height: 26px;
+	box-sizing: border-box;
+}
+
+#adminForm .control-field .control-input input[name="params[inpost_token]"],
+#adminForm .control-field .control-input input[name="params[button_css_class]"] {
+	width: 100%;
+	max-width: 560px;
+	box-sizing: border-box;
+}

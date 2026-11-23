@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<ruleset name="vm-parcellocker">
+    <description>Coding standard for Parcel Locker Shipping for VirtueMart (InPost)</description>
+
+    <file>src/parcellocker.php</file>
+    <file>src/script.php</file>
+
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg value="sp"/>
+
+    <rule ref="Joomla">
+        <!-- VirtueMart requires legacy unnamespaced plgVmShipment<Element> class names -->
+        <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace"/>
+        <exclude name="Squiz.Classes.ValidClassName.NotCamelCaps"/>
+        <exclude name="PEAR.NamingConventions.ValidClassName.StartWithCapital"/>
+        <!-- Required by vmPSPlugin singleton pattern and VirtueMart DB/method properties -->
+        <exclude name="PSR2.Classes.PropertyDeclaration.Underscore"/>
+        <exclude name="Joomla.NamingConventions.ValidVariableName.ClassVarHasUnderscore"/>
+        <exclude name="Joomla.NamingConventions.ValidVariableName.MemberNotCamelCaps"/>
+        <!-- Exclude deprecated CSS sniffs bundled in the upstream Joomla ruleset -->
+        <exclude name="Squiz.CSS.ColonSpacing"/>
+        <exclude name="Squiz.CSS.DuplicateClassDefinition"/>
+        <exclude name="Squiz.CSS.EmptyClassDefinition"/>
+        <exclude name="Squiz.CSS.EmptyStyleDefinition"/>
+        <exclude name="Squiz.CSS.MissingColon"/>
+        <exclude name="Squiz.CSS.SemicolonSpacing"/>
+    </rule>
+</ruleset>

@@ -1,0 +1,17 @@
+{
+    "name": "vm-parcellocker-browser-tests",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Playwright headless-browser smoke tests for Parcel Locker Shipping for VirtueMart (InPost)",
+    "license": "GPL-2.0-only",
+    "scripts": {
+        "test": "playwright test",
+        "shop:token": "./setup-shop.sh mode=token csp=off",
+        "shop:manual": "./setup-shop.sh mode=manual csp=off",
+        "shop:token:strict": "./setup-shop.sh mode=token csp=strict country=none cspscript=https://sandbox-easy-geowidget-sdk.easypack24.net cspstyle=https://sandbox-easy-geowidget-sdk.easypack24.net",
+        "shop:manual:strict": "./setup-shop.sh mode=manual csp=strict country=none cspscript=https://sandbox-easy-geowidget-sdk.easypack24.net cspstyle=https://sandbox-easy-geowidget-sdk.easypack24.net"
+    },
+    "devDependencies": {
+        "@playwright/test": "1.65.1"
+    }
+}

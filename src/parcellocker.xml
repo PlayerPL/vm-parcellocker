@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="plugin" group="vmshipment" method="upgrade">
+    <name>PLG_VMSHIPMENT_PARCELLOCKER</name>
+    <author>PlayerPL</author>
+    <creationDate>2026-11</creationDate>
+    <copyright>(C) 2026 PlayerPL</copyright>
+    <license>GNU General Public License version 2</license>
+    <authorEmail>playerpl@gmail.com</authorEmail>
+    <authorUrl>https://github.com/PlayerPL/vm-parcellocker</authorUrl>
+    <version>1.0.0</version>
+    <description>PLG_VMSHIPMENT_PARCELLOCKER_XML_DESCRIPTION</description>
+    <php_minimum>8.1</php_minimum>
+    <scriptfile>script.php</scriptfile>
+    <files>
+        <filename plugin="parcellocker">parcellocker.php</filename>
+        <folder>language</folder>
+    </files>
+    <media destination="plg_vmshipment_parcellocker" folder="media">
+        <folder>css</folder>
+        <folder>js</folder>
+    </media>
+    <languages folder="language">
+        <language tag="cs-CZ">cs-CZ/cs-CZ.plg_vmshipment_parcellocker.ini</language>
+        <language tag="cs-CZ">cs-CZ/cs-CZ.plg_vmshipment_parcellocker.sys.ini</language>
+        <language tag="de-DE">de-DE/de-DE.plg_vmshipment_parcellocker.ini</language>
+        <language tag="de-DE">de-DE/de-DE.plg_vmshipment_parcellocker.sys.ini</language>
+        <language tag="en-GB">en-GB/en-GB.plg_vmshipment_parcellocker.ini</language>
+        <language tag="en-GB">en-GB/en-GB.plg_vmshipment_parcellocker.sys.ini</language>
+        <language tag="es-ES">es-ES/es-ES.plg_vmshipment_parcellocker.ini</language>
+        <language tag="es-ES">es-ES/es-ES.plg_vmshipment_parcellocker.sys.ini</language>
+        <language tag="fr-FR">fr-FR/fr-FR.plg_vmshipment_parcellocker.ini</language>
+        <language tag="fr-FR">fr-FR/fr-FR.plg_vmshipment_parcellocker.sys.ini</language>
+        <language tag="it-IT">it-IT/it-IT.plg_vmshipment_parcellocker.ini</language>
+        <language tag="it-IT">it-IT/it-IT.plg_vmshipment_parcellocker.sys.ini</language>
+        <language tag="nl-NL">nl-NL/nl-NL.plg_vmshipment_parcellocker.ini</language>
+        <language tag="nl-NL">nl-NL/nl-NL.plg_vmshipment_parcellocker.sys.ini</language>
+        <language tag="pl-PL">pl-PL/pl-PL.plg_vmshipment_parcellocker.ini</language>
+        <language tag="pl-PL">pl-PL/pl-PL.plg_vmshipment_parcellocker.sys.ini</language>
+        <language tag="pt-PT">pt-PT/pt-PT.plg_vmshipment_parcellocker.ini</language>
+        <language tag="pt-PT">pt-PT/pt-PT.plg_vmshipment_parcellocker.sys.ini</language>
+        <language tag="sk-SK">sk-SK/sk-SK.plg_vmshipment_parcellocker.ini</language>
+        <language tag="sk-SK">sk-SK/sk-SK.plg_vmshipment_parcellocker.sys.ini</language>
+    </languages>
+
+    <vmconfig>
+        <fields name="params">
+            <fieldset name="restrictions">
+
+                <field class="level1" type="vmtitle" default="VMSHIPMENT_PARCELLOCKER_SETTING_LOCATION" />
+
+                <field name="countries" type="vmcountries" multiple="true" scope="com_virtuemart" default=""
+                       label="VMSHIPMENT_PARCELLOCKER_COUNTRIES"
+                       description="VMSHIPMENT_PARCELLOCKER_COUNTRIES_DESC"/>
+
+                <field name="categories" value_field="category_name" type="vmcategories" multiple="true"
+                       size="10" default=""
+                       label="VMSHIPMENT_PARCELLOCKER_CATEGORIES"
+                       description="VMSHIPMENT_PARCELLOCKER_CATEGORIES_DESC"/>
+                <field name="blocking_categories" value_field="category_name" type="vmcategories" multiple="true"
+                       size="10" default=""
+                       label="VMSHIPMENT_PARCELLOCKER_BLOCKING_CATEGORIES"
+                       description="VMSHIPMENT_PARCELLOCKER_BLOCKING_CATEGORIES_DESC"/>
+
+                <field class="level1" type="vmtitle" default="VMSHIPMENT_PARCELLOCKER_SETTING_ORDER_VALUE" />
+
+                <field name="weight_start" type="text" size="10" default=""
+                       label="VMSHIPMENT_PARCELLOCKER_WEIGHT_START"
+                       description="VMSHIPMENT_PARCELLOCKER_WEIGHT_START_DESC"/>
+                <field name="weight_stop" type="text" size="10" default="25"
+                       label="VMSHIPMENT_PARCELLOCKER_WEIGHT_STOP"
+                       description="VMSHIPMENT_PARCELLOCKER_WEIGHT_STOP_DESC"/>
+                <field name="weight_unit" type="vmweightunit" size="10" default="KG"
+                       label="VMSHIPMENT_PARCELLOCKER_WEIGHT_UNIT"
+                       description="VMSHIPMENT_PARCELLOCKER_WEIGHT_UNIT_DESC"/>
+                <field name="nbproducts_start" type="text" size="10" default=""
+                       label="VMSHIPMENT_PARCELLOCKER_NBPRODUCTS_START"
+                       description="VMSHIPMENT_PARCELLOCKER_NBPRODUCTS_START_DESC"/>
+                <field name="nbproducts_stop" type="text" size="10" default=""
+                       label="VMSHIPMENT_PARCELLOCKER_NBPRODUCTS_STOP"
+                       description="VMSHIPMENT_PARCELLOCKER_NBPRODUCTS_STOP_DESC"/>
+                <field name="orderamount_start" type="text" size="10" default=""
+                       label="VMSHIPMENT_PARCELLOCKER_ORDERAMOUNT_START"
+                       description="VMSHIPMENT_PARCELLOCKER_ORDERAMOUNT_START_DESC"/>
+                <field name="orderamount_stop" type="text" size="10" default=""
+                       label="VMSHIPMENT_PARCELLOCKER_ORDERAMOUNT_STOP"
+                       description="VMSHIPMENT_PARCELLOCKER_ORDERAMOUNT_STOP_DESC"/>
+
+                <field class="level1" type="vmtitle" default="VMSHIPMENT_PARCELLOCKER_SETTING_SHIPMENT_COST" />
+
+                <field name="cost" type="text"
+                       label="VMSHIPMENT_PARCELLOCKER_COST"
+                       description="VMSHIPMENT_PARCELLOCKER_COST_DESC"/>
+                <field name="package_fee" type="text"
+                       label="VMSHIPMENT_PARCELLOCKER_PACKAGE_FEE"
+                       description="VMSHIPMENT_PARCELLOCKER_PACKAGE_FEE_DESC"/>
+                <field name="tax_id" type="vmtaxes" scope="com_virtuemart"
+                       label="VMSHIPMENT_PARCELLOCKER_TAX"
+                       description="VMSHIPMENT_PARCELLOCKER_TAX_DESC"/>
+                <field name="free_shipment" type="text"
+                       label="VMSHIPMENT_PARCELLOCKER_FREE_SHIPPING_AMOUNT"
+                       description="VMSHIPMENT_PARCELLOCKER_FREE_SHIPPING_AMOUNT_DESC"/>
+
+                <field class="level1" type="vmtitle" default="VMSHIPMENT_PARCELLOCKER_SETTINGS_INPOST" />
+
+                <field name="inpost_token" type="text" default="" size="80"
+                       label="VMSHIPMENT_PARCELLOCKER_INPOST_TOKEN_LABEL"
+                       description="VMSHIPMENT_PARCELLOCKER_INPOST_TOKEN_DESC"/>
+                <field name="inpost_sandbox" type="list" default="0"
+                       label="VMSHIPMENT_PARCELLOCKER_INPOST_SANDBOX_LABEL"
+                       description="VMSHIPMENT_PARCELLOCKER_INPOST_SANDBOX_DESC">
+                    <option value="0">VMSHIPMENT_PARCELLOCKER_ENV_PROD</option>
+                    <option value="1">VMSHIPMENT_PARCELLOCKER_ENV_SANDBOX</option>
+                </field>
+                <field name="inpost_config" type="list" default="parcelCollect"
+                       label="VMSHIPMENT_PARCELLOCKER_INPOST_CONFIG_LABEL"
+                       description="VMSHIPMENT_PARCELLOCKER_INPOST_CONFIG_DESC">
+                    <option value="parcelCollect">VMSHIPMENT_PARCELLOCKER_CONFIG_PARCEL_COLLECT</option>
+                    <option value="parcelCollectPayment">VMSHIPMENT_PARCELLOCKER_CONFIG_PARCEL_COLLECT_PAYMENT</option>
+                </field>
+                <field name="button_style" type="list" default="primary"
+                       label="VMSHIPMENT_PARCELLOCKER_BUTTON_STYLE_LABEL"
+                       description="VMSHIPMENT_PARCELLOCKER_BUTTON_STYLE_DESC">
+                    <option value="primary">VMSHIPMENT_PARCELLOCKER_BUTTON_STYLE_PRIMARY</option>
+                    <option value="secondary">VMSHIPMENT_PARCELLOCKER_BUTTON_STYLE_SECONDARY</option>
+                    <option value="outline">VMSHIPMENT_PARCELLOCKER_BUTTON_STYLE_OUTLINE</option>
+                    <option value="inpost">VMSHIPMENT_PARCELLOCKER_BUTTON_STYLE_INPOST</option>
+                    <option value="link">VMSHIPMENT_PARCELLOCKER_BUTTON_STYLE_LINK</option>
+                </field>
+                <field name="button_css_class" type="text" default="" size="60"
+                       label="VMSHIPMENT_PARCELLOCKER_BUTTON_CSS_CLASS_LABEL"
+                       description="VMSHIPMENT_PARCELLOCKER_BUTTON_CSS_CLASS_DESC"/>
+
+                <field name="shipment_logos" type="vmfiles" multiple="true"
+                       label="VMSHIPMENT_PARCELLOCKER_LOGOS"
+                       description="VMSHIPMENT_PARCELLOCKER_LOGOS_DESC"
+                       directory="images/virtuemart/shipment" size="40" default=""
+                       hide_default="1" hide_none="true" stripext="0"
+                       exclude="index.html" accept="image/*"/>
+
+            </fieldset>
+        </fields>
+    </vmconfig>
+</extension>

@@ -1,0 +1,194 @@
+/**
+ * Front-end styles for Parcel Locker Shipping for VirtueMart (InPost).
+ *
+ * @package     Joomla.Plugin.VmShipment.Parcellocker
+ * @license     GNU General Public License version 2; see LICENSE
+ * SPDX-License-Identifier: GPL-2.0-only
+ */
+
+.vm-shipment-plugin-single:has(.parcellocker-widget-wrapper) {
+	flex-wrap: wrap;
+}
+
+.parcellocker-widget-wrapper,
+.parcellocker-error {
+	flex: 1 0 100%;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.parcellocker-widget-wrapper {
+	margin-top: 8px;
+}
+
+.parcellocker-error {
+	margin-top: 6px;
+}
+
+.parcellocker-controls {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.parcellocker-controls > label {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.parcellocker-widget-wrapper input[type="text"],
+.parcellocker-widget-wrapper input[type="text"].form-check-input {
+	width: auto;
+	min-width: 150px;
+	height: auto;
+	margin: 0;
+	padding: 0.375rem 0.5rem;
+	appearance: auto;
+	-webkit-appearance: auto;
+	background-image: none;
+	border-radius: 0.25rem;
+	flex-shrink: 0;
+}
+
+.parcellocker-controls input[type="text"][readonly] {
+	max-width: 170px;
+	background: #f5f5f5;
+	cursor: default;
+}
+
+.parcellocker-widget-wrapper input[data-parcellocker-manual="1"] {
+	max-width: 160px;
+	margin-left: 6px;
+}
+
+.parcellocker-info,
+p.parcellocker_title {
+	margin: 6px 0 0;
+	font-style: italic;
+	font-size: 0.9em;
+}
+
+:where(.parcellocker-btn) {
+	display: inline-block;
+	padding: 0.375rem 0.75rem;
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.4;
+	text-align: center;
+	text-decoration: none;
+	vertical-align: middle;
+	cursor: pointer;
+	border: 1px solid #0d6efd;
+	border-radius: 0.25rem;
+	background-color: #0d6efd;
+	color: #fff;
+}
+
+:where(.parcellocker-btn:hover, .parcellocker-btn:focus) {
+	background-color: #0b5ed7;
+	border-color: #0a58ca;
+	color: #fff;
+	text-decoration: none;
+}
+
+:where(.parcellocker-style-secondary) {
+	background-color: #6c757d;
+	border-color: #6c757d;
+	color: #fff;
+}
+
+:where(.parcellocker-style-secondary:hover, .parcellocker-style-secondary:focus) {
+	background-color: #5c636a;
+	border-color: #565e64;
+	color: #fff;
+}
+
+:where(.parcellocker-style-outline) {
+	background-color: transparent;
+	border-color: #0d6efd;
+	color: #0d6efd;
+}
+
+:where(.parcellocker-style-outline:hover, .parcellocker-style-outline:focus) {
+	background-color: #0d6efd;
+	border-color: #0d6efd;
+	color: #fff;
+}
+
+:where(.parcellocker-style-outline-secondary) {
+	background-color: transparent;
+	border-color: #6c757d;
+	color: #6c757d;
+}
+
+:where(.parcellocker-style-outline-secondary:hover, .parcellocker-style-outline-secondary:focus) {
+	background-color: #6c757d;
+	border-color: #6c757d;
+	color: #fff;
+}
+
+:where(.parcellocker-btn-link) {
+	display: inline-block;
+	padding: 0.25rem 0.5rem;
+	background: transparent;
+	border: 0;
+	cursor: pointer;
+	text-decoration: underline;
+}
+
+.parcellocker-btn.parcellocker-style-inpost {
+	background-color: #ffcd00;
+	border-color: #e6b800;
+	color: #1f1f1f;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.parcellocker-btn.parcellocker-style-inpost:hover,
+.parcellocker-btn.parcellocker-style-inpost:focus {
+	background-color: #f2c200;
+	border-color: #d4a900;
+	color: #111;
+	text-decoration: none;
+}
+
+.parcellocker-btn-close {
+	display: block;
+	width: 100%;
+	margin-bottom: 6px;
+	text-align: center;
+}
+
+.parcellocker-map-container {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	margin-top: 8px;
+}
+
+.parcellocker-map-container[hidden] {
+	display: none !important;
+}
+
+inpost-geowidget {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	height: 550px;
+}
+
+@media (max-width: 767px) {
+	inpost-geowidget {
+		height: 75vh;
+		height: 75dvh;
+		min-height: 420px;
+	}
+}

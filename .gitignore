@@ -1,0 +1,15 @@
+vendor/
+dist/
+docker/
+AGENTS.md
+.env
+.env.*
+!.env.example
+*.zip
+*:Zone.Identifier
+.DS_Store
+Thumbs.db
+.phpunit.result.cache
+tests/browser/node_modules/
+tests/browser/test-results/
+tests/browser/playwright-report/

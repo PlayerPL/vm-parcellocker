@@ -1,0 +1,100 @@
+name: Bug report
+description: Report a problem with Parcel Locker Shipping for VirtueMart (InPost)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem.
+        Please do **not** report security vulnerabilities here. Follow [SECURITY.md](https://github.com/PlayerPL/vm-parcellocker/blob/main/SECURITY.md) instead.
+        Reports without versions or reproduction steps will be labeled `needs-info`.
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: joomla-version
+    attributes:
+      label: Joomla version
+      placeholder: "5.4.10"
+    validations:
+      required: true
+
+  - type: input
+    id: virtuemart-version
+    attributes:
+      label: VirtueMart version
+      placeholder: "4.8.8.11687"
+    validations:
+      required: true
+
+  - type: input
+    id: php-version
+    attributes:
+      label: PHP version
+      placeholder: "8.3"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Locker selection mode
+      options:
+        - GeoWidget map (token set, Production)
+        - GeoWidget map (token set, Sandbox)
+        - Manual locker code (no token)
+    validations:
+      required: true
+
+  - type: input
+    id: checkout
+    attributes:
+      label: Template and checkout extension
+      description: Site template and any one-page checkout extension, if used.
+      placeholder: "Cassiopeia, standard VirtueMart cart"
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add a product to the cart
+        2. Choose the parcel locker shipment method
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Browser console errors or PHP log entries
+      description: Remove tokens, customer data and other private details before pasting.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and this has not been reported yet.
+          required: true
