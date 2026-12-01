@@ -254,6 +254,140 @@ class plgVmShipmentParcellocker extends vmPSPlugin
 	}
 
 	/**
+	 * Store the parcel locker of an order created outside the customer checkout.
+	 *
+	 * Integration trigger for other plugins, for example a payment integration that creates the order from a
+	 * server-to-server request without a customer session, so plgVmConfirmedOrder() never runs for it. The caller
+	 * imports the vmshipment plugin group and dispatches this event through VirtueMart's plugin events. The
+	 * session is never read or written. Repeating the call for the same order and locker code is safe.
+	 *
+	 * @param   VirtueMartCart  $cart           Cart the order was created from, with products and prices prepared
+	 * @param   mixed           $order          Order data array as returned by VirtueMartModelOrders::getOrder();
+	 *                                          anything without an object in details/BT is rejected
+	 * @param   mixed           $lockerCode     InPost point code string, for example RSL218; untrusted, sanitized here,
+	 *                                          non-scalar values count as empty
+	 * @param   mixed           $lockerAddress  Locker address string, may be empty; untrusted, sanitized here
+	 *
+	 * @return  boolean|null  True when the locker is stored for the order, including an identical repeated call and
+	 *                        the completion of a row with an empty locker code. False on invalid input, when the
+	 *                        order already has a different locker, or when nothing could be saved. Null when the
+	 *                        order does not use a shipment method of this plugin.
+	 *
+	 * @since   1.1.0
+	 */
+	public function plgVmOnStoreParcelLockerForOrder(VirtueMartCart $cart, $order, $lockerCode, $lockerAddress = '')
+	{
+		if (!is_array($order) || !is_object($order['details']['BT'] ?? null))
+		{
+			return false;
+		}
+
+		$orderBt = $order['details']['BT'];
+		$orderId = (int) ($orderBt->virtuemart_order_id ?? 0);
+
+		if ($orderId <= 0)
+		{
+			return false;
+		}
+
+		$methodId = (int) ($orderBt->virtuemart_shipmentmethod_id ?? 0);
+		$method   = $methodId > 0 ? $this->getVmPluginMethod($methodId) : false;
+
+		if (!$method)
+		{
+			return null;
+		}
+
+		if (!$this->selectedThisElement((string) ($method->shipment_element ?? '')))
+		{
+			return null;
+		}
+
+		$code    = is_scalar($lockerCode) ? $this->sanitizeLockerValue((string) $lockerCode, self::MAX_LOCKER_CODE_LENGTH) : '';
+		$address = is_scalar($lockerAddress) ? $this->sanitizeLockerValue((string) $lockerAddress, self::MAX_LOCKER_ADDRESS_LENGTH) : '';
+
+		if ($code === '')
+		{
+			return false;
+		}
+
+		$existing = $this->getOrderShipmentRecord($orderId);
+
+		if ($existing !== null)
+		{
+			$existingCode = $this->sanitizeLockerValue((string) ($existing->locker_code ?? ''), self::MAX_LOCKER_CODE_LENGTH);
+
+			if ($existingCode === $code)
+			{
+				return true;
+			}
+
+			if ($existingCode !== '')
+			{
+				$orderNumber = (string) ($orderBt->order_number ?? '');
+
+				vmError(
+					sprintf(
+						'Parcel locker: order %s already has locker %s; locker %s was not stored.',
+						$orderNumber !== '' ? $orderNumber : (string) $orderId,
+						$existingCode,
+						$code
+					)
+				);
+
+				return false;
+			}
+
+			// A row without a locker, e.g. written by plgVmConfirmedOrder() for an order created in the back office.
+			return $this->updateShipmentRowLocker($existing, $code, $address);
+		}
+
+		return $this->persistShipmentRow($cart, $order, $method, $code, $address) !== self::PERSIST_NOTHING_SAVED;
+	}
+
+	/**
+	 * Fill in the locker of an existing shipment row in place, keeping its id and all other columns.
+	 *
+	 * The stored columns are passed back unchanged and the row is preloaded, so VmTable updates the row by its
+	 * primary key instead of inserting a second one or resetting columns that are not part of the update.
+	 *
+	 * @param   \stdClass  $row            Stored shipment row
+	 * @param   string     $lockerCode     Sanitized locker code
+	 * @param   string     $lockerAddress  Sanitized locker address
+	 *
+	 * @return  boolean  True when the store reports the same row id
+	 *
+	 * @since   1.1.0
+	 */
+	private function updateShipmentRowLocker(\stdClass $row, string $lockerCode, string $lockerAddress): bool
+	{
+		$rowId = (int) ($row->{$this->_tablepkey} ?? 0);
+
+		if ($rowId <= 0)
+		{
+			return false;
+		}
+
+		$values = [];
+
+		foreach ($this->tableFields as $field)
+		{
+			if (property_exists($row, $field))
+			{
+				$values[$field] = $row->{$field};
+			}
+		}
+
+		$values[$this->_tablepkey] = $rowId;
+		$values['locker_code']     = $lockerCode;
+		$values['locker_address']  = $lockerAddress;
+
+		$stored = $this->storePSPluginInternalData($values, 0, true);
+
+		return $this->extractStoredRecordId($stored, $values) === $rowId;
+	}
+
+	/**
 	 * Build the shipment row for an order and store it, falling back to the order history when the store fails.
 	 *
 	 * Shared by plgVmConfirmedOrder() and plgVmOnStoreParcelLockerForOrder(). It never reads or writes the session.

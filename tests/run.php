@@ -978,6 +978,27 @@ namespace {
                 return false;
             }
 
+            // Like VmTable::check()/store() in VirtueMart 4.8.10: a primary key that matches a stored row turns
+            // the store into an UPDATE of that row. Without $preload the fresh plugin table object starts with
+            // every table field set to 0 (vmPlugin::createPluginTableObject()), so fields missing from $values
+            // are reset; with $preload the existing row is loaded first and only the given fields change.
+            $requestedId = (int) ($values[$this->_tablepkey] ?? 0);
+
+            if ($requestedId > 0) {
+                foreach ($this->storedData as $index => $row) {
+                    if ((int) ($row[$this->_tablepkey] ?? 0) === $requestedId) {
+                        $base = $preload ? $row : array_fill_keys($this->tableFields, 0);
+                        $this->storedData[$index] = array_merge($base, $values);
+
+                        return $values;
+                    }
+                }
+
+                $this->storedData[] = $values;
+
+                return $values;
+            }
+
             $id = count($this->storedData) + 1;
             $values[$this->_tablepkey] = $id;
             $this->storedData[] = $values;
@@ -985,17 +1006,37 @@ namespace {
             return $values;
         }
 
+        /**
+         * Mirrors vmPSPlugin::getDataByOrderId() in VirtueMart 4.8.10: hits are cached per request (and stay stale
+         * after a later update), a miss is cached as false but queried again because the cache check uses empty().
+         * The "query" returns the newest stored row of the order (ORDER BY id DESC LIMIT 1) and falls back to
+         * FakeDatabase::$nextRow, which tests use to simulate rows that exist in the database.
+         */
         protected function getDataByOrderId(int|string $virtuemart_order_id): \stdClass|false
         {
             $id = (int) $virtuemart_order_id;
-            if (array_key_exists($id, $this->orderDataCache)) {
+            if (!empty($this->orderDataCache[$id])) {
                 return $this->orderDataCache[$id];
             }
 
-            $db = \Joomla\CMS\Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);
-            $row = ($db instanceof \Joomla\Database\FakeDatabase && $db->nextRow instanceof \stdClass)
-                ? $db->nextRow
-                : false;
+            $row = false;
+            $newestId = 0;
+
+            foreach ($this->storedData as $stored) {
+                $storedId = (int) ($stored[$this->_tablepkey] ?? 0);
+
+                if ((int) ($stored['virtuemart_order_id'] ?? 0) === $id && $storedId > $newestId) {
+                    $row = (object) $stored;
+                    $newestId = $storedId;
+                }
+            }
+
+            if ($row === false) {
+                $db = \Joomla\CMS\Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);
+                $row = ($db instanceof \Joomla\Database\FakeDatabase && $db->nextRow instanceof \stdClass)
+                    ? $db->nextRow
+                    : false;
+            }
 
             $this->orderDataCache[$id] = $row;
             return $row;
@@ -1673,6 +1714,219 @@ namespace {
     $assertSame('GDY01M', $pluginBr->storedData[0]['locker_code'] ?? null, 'Order ID 0: row is still stored with the session locker');
     $assertSame('', $appBr->session->get('plgVmShipmentParcellocker.locker_code', ''), 'Order ID 0: session locker cleared instead of marked');
     $assertSame(0, $appBr->session->get('plgVmShipmentParcellocker.confirmed_order_id', 0), 'Order ID 0: confirmed-order marker not set');
+
+    // 6d. plgVmOnStoreParcelLockerForOrder integration trigger (session-free storage for other plugins)
+    $trOrder = static function (int $id, int $methodId = 10): array {
+        return [
+            'details' => [
+                'BT' => (object) [
+                    'virtuemart_order_id'          => $id,
+                    'order_number'                 => 'ORD-' . $id,
+                    'virtuemart_shipmentmethod_id' => $methodId,
+                    'order_status'                 => 'P',
+                ],
+            ],
+        ];
+    };
+    $trCart = static function (float $price): VirtueMartCart {
+        $c = new VirtueMartCart();
+        $c->cartPrices = ['salesPrice' => $price];
+        return $c;
+    };
+
+    // 1. Sanitized storage
+    [$trP, $trA] = $resetEnv();
+    $trCartObj = $trCart(50.0);
+    $assertSame(true, $trP->plgVmOnStoreParcelLockerForOrder($trCartObj, $trOrder(801), "  <b>RSL218</b>\x07 ", "<i>Warszawa</i>\n  ul. Prosta 1\t"), 'Trigger: returns true for valid input');
+    $assertSame(1, count($trP->storedData), 'Trigger: exactly one row stored');
+    $assertSame('RSL218', $trP->storedData[0]['locker_code'] ?? null, 'Trigger: locker code sanitized');
+    $assertSame('Warszawa ul. Prosta 1', $trP->storedData[0]['locker_address'] ?? null, 'Trigger: locker address sanitized');
+    $assertSame(801, (int) ($trP->storedData[0]['virtuemart_order_id'] ?? 0), 'Trigger: row has order id');
+    $assertSame('ORD-801', $trP->storedData[0]['order_number'] ?? null, 'Trigger: row has order number');
+    $assertSame(10, (int) ($trP->storedData[0]['virtuemart_shipmentmethod_id'] ?? 0), 'Trigger: row has shipment method id');
+    [$trP] = $resetEnv();
+    $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(802), str_repeat('A', 60), str_repeat('Ł', 320));
+    $assertSame(50, mb_strlen((string) ($trP->storedData[0]['locker_code'] ?? ''), 'UTF-8'), 'Trigger: 60-char code cut to 50 chars');
+    $assertSame(300, mb_strlen((string) ($trP->storedData[0]['locker_address'] ?? ''), 'UTF-8'), 'Trigger: 320-char multibyte address cut to 300 chars');
+
+    // 2. Parity with plgVmConfirmedOrder
+    [$trPA, $trAA] = $resetEnv();
+    $trAA->session->set('plgVmShipmentParcellocker.locker_code', 'RSL218');
+    $trPA->plgVmConfirmedOrder($trCart(50.0), $trOrder(803));
+    [$trPB] = $resetEnv();
+    $trPB->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(803), 'RSL218');
+    $trRowA = $trPA->storedData[0] ?? [];
+    $trRowB = $trPB->storedData[0] ?? [];
+    foreach (['shipment_name', 'order_weight', 'shipment_weight_unit', 'shipment_cost', 'shipment_package_fee', 'tax_id', 'locker_code', 'virtuemart_order_id', 'order_number', 'virtuemart_shipmentmethod_id'] as $trKey) {
+        $assertSame($trRowA[$trKey] ?? 'missingA', $trRowB[$trKey] ?? 'missingB', "Trigger: parity with plgVmConfirmedOrder for {$trKey}");
+    }
+    $assertSame(12.5, $trRowB['shipment_cost'] ?? null, 'Trigger: paid shipment cost is 12.5');
+    $assertSame(2.5, $trRowB['shipment_package_fee'] ?? null, 'Trigger: package fee is 2.5');
+
+    // 3. Free shipping
+    [$trP] = $resetEnv();
+    $trP->plgVmOnStoreParcelLockerForOrder($trCart(250.0), $trOrder(804), 'RSL218');
+    $assertSame(0.0, $trP->storedData[0]['shipment_cost'] ?? null, 'Trigger: free shipping stores 0.0 cost');
+    $assertSame(0.0, $trP->storedData[0]['shipment_package_fee'] ?? null, 'Trigger: free shipping stores 0.0 package fee');
+
+    // 4. Currency conversion
+    [$trP, , , $trM1] = $resetEnv();
+    $trP->currencyRates[47] = 4.0;
+    $trM1->currency_id = 47;
+    $trM1->cost = '5,00';
+    $trM1->package_fee = '1,25';
+    $trM1->free_shipment = '100,00';
+    $trP->plgVmOnStoreParcelLockerForOrder($trCart(250.0), $trOrder(805), 'RSL218');
+    $assertSame(20.0, $trP->storedData[0]['shipment_cost'] ?? null, 'Trigger: currency conversion applied to cost');
+    $assertSame(5.0, $trP->storedData[0]['shipment_package_fee'] ?? null, 'Trigger: currency conversion applied to package fee');
+
+    // 5. Already converted method
+    [$trP, , , $trM1] = $resetEnv();
+    $trP->currencyRates[47] = 4.0;
+    $trM1->currency_id = 47;
+    $trM1->cost = '5,00';
+    $trM1->package_fee = '1,25';
+    $trM1->free_shipment = '100,00';
+    $trP->convertToVendorCurrency($trP->pluginMethods[10]);
+    $assertTrue(!empty($trP->pluginMethods[10]->converted), 'Trigger: method flagged as converted');
+    $trP->plgVmOnStoreParcelLockerForOrder($trCart(250.0), $trOrder(806), 'RSL218');
+    $assertSame(20.0, $trP->storedData[0]['shipment_cost'] ?? null, 'Trigger: already converted cost is not converted twice');
+    $assertSame(5.0, $trP->storedData[0]['shipment_package_fee'] ?? null, 'Trigger: already converted fee is not converted twice');
+
+    // 6. Empty codes
+    foreach (['', '   ', "\x00\x01\t", ['RSL218']] as $trIdx => $trBadCode) {
+        [$trP] = $resetEnv();
+        $assertSame(false, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(807), $trBadCode), "Trigger: empty/invalid code variant {$trIdx} returns false");
+        $assertSame([], $trP->storedData, "Trigger: empty/invalid code variant {$trIdx} stores nothing");
+    }
+
+    // 7. Unknown and foreign method
+    foreach ([12345, 99] as $trMid) {
+        [$trP] = $resetEnv();
+        $assertSame(null, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(808, $trMid), 'RSL218'), "Trigger: method {$trMid} returns null");
+        $assertSame([], $trP->storedData, "Trigger: method {$trMid} stores nothing");
+    }
+
+    // 8. Invalid input
+    $trInvalid = [
+        'details empty'  => ['details' => []],
+        'BT as array'    => ['details' => ['BT' => ['virtuemart_order_id' => 809, 'virtuemart_shipmentmethod_id' => 10]]],
+        'order id 0'     => $trOrder(0),
+        'order id -5'    => $trOrder(-5),
+        'order null'     => null,
+        'order string'   => 'x',
+    ];
+    foreach ($trInvalid as $trLabel => $trBadOrder) {
+        [$trP] = $resetEnv();
+        $assertSame(false, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trBadOrder, 'RSL218'), "Trigger: invalid input ({$trLabel}) returns false");
+        $assertSame([], $trP->storedData, "Trigger: invalid input ({$trLabel}) stores nothing");
+    }
+
+    // 9. Session untouched
+    $trPreset = static function ($app): void {
+        $app->session->set('user', 'customer-1');
+        $app->session->set('vmcart', 'payload');
+        $app->session->set('plgVmShipmentParcellocker.locker_code', 'WAW99X');
+        $app->session->set('plgVmShipmentParcellocker.locker_address', 'Other street');
+    };
+    [$trP, $trA] = $resetEnv();
+    $trPreset($trA);
+    $trSnap = $trA->session->store;
+    $assertSame(true, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(810), 'RSL218'), 'Trigger: stores with preset session');
+    $assertSame($trSnap, $trA->session->store, 'Trigger: session store identical after storing');
+    $assertSame(0, $trA->session->get('plgVmShipmentParcellocker.confirmed_order_id', 0), 'Trigger: confirmed_order_id marker absent');
+    $assertTrue(!isset($trA->session->store['plgVmShipmentParcellocker']['confirmed_order_id']), 'Trigger: marker key not present in raw store');
+    $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(810), 'KRA01M');
+    $assertSame($trSnap, $trA->session->store, 'Trigger: session store identical after conflict path');
+    $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(811), '   ');
+    $assertSame($trSnap, $trA->session->store, 'Trigger: session store identical after empty-code path');
+    [$trP, $trA, $trDb] = $resetEnv();
+    $trPreset($trA);
+    $trSnap = $trA->session->store;
+    $trP->storeBehaviorQueue = ['id_unset'];
+    $trDb->failHistoryInsert = true;
+    $assertSame(false, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(811), 'RSL218'), 'Trigger: nothing-saved path returns false');
+    $assertSame($trSnap, $trA->session->store, 'Trigger: session store identical after nothing-saved path');
+    $trDb->failHistoryInsert = false;
+    $trP->storeBehaviorQueue = ['id_zero'];
+    $assertSame(true, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(819), 'RSL218'), 'Trigger: history-fallback path returns true');
+    $assertSame($trSnap, $trA->session->store, 'Trigger: session store identical after history-fallback path');
+
+    // 10. Idempotency and conflict
+    [$trP] = $resetEnv();
+    $assertSame(true, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(812), 'RSL218'), 'Trigger: first call returns true');
+    $assertSame(true, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(812), 'RSL218'), 'Trigger: same call again returns true');
+    $assertSame(1, count($trP->storedData), 'Trigger: idempotent call keeps one row');
+    $assertSame(false, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(812), 'KRA01M'), 'Trigger: different code returns false');
+    $assertSame('RSL218', $trP->storedData[0]['locker_code'] ?? null, 'Trigger: conflicting code leaves row untouched');
+    $assertSame(1, count($trP->storedData), 'Trigger: conflict keeps one row');
+    $trLastErr = (string) (TestTracker::$errors[count(TestTracker::$errors) - 1] ?? '');
+    $assertTrue(
+        str_contains($trLastErr, 'ORD-812') && str_contains($trLastErr, 'RSL218') && str_contains($trLastErr, 'KRA01M'),
+        'Trigger: conflict vmError names order number, old and new locker'
+    );
+
+    // 11. Misses are not cached
+    [$trP] = $resetEnv();
+    $assertSame(null, $trP->exposeGetOrderShipmentRecord(813), 'Trigger: record lookup before storing returns null');
+    $assertSame(true, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(813), 'RSL218'), 'Trigger: stores after a cached-miss lookup');
+    $assertSame(true, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(813), 'RSL218'), 'Trigger: identical repeated call returns true');
+    $assertSame(1, count($trP->storedData), 'Trigger: repeated call after lookup keeps one row');
+
+    // 12. Storage failure
+    [$trP, , $trDb] = $resetEnv();
+    $trP->storeBehaviorQueue = ['id_zero'];
+    $assertSame(true, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(814), 'RSL218'), 'Trigger: store failure with history fallback returns true');
+    $assertSame(1, count($trDb->historyInserts), 'Trigger: one history insert on store failure');
+    $assertTrue(str_contains($trDb->historyInserts[0] ?? '', 'RSL218'), 'Trigger: history insert contains the code');
+    $assertSame(1, count(TestTracker::$errors), 'Trigger: one vmError on store failure');
+    $assertSame([], $trP->storedData, 'Trigger: nothing stored on store failure');
+    foreach (['id_unset', 'false'] as $trShape) {
+        [$trP, , $trDb] = $resetEnv();
+        $trP->storeBehaviorQueue = [$trShape];
+        $trDb->failHistoryInsert = true;
+        $assertSame(false, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(815), 'RSL218'), "Trigger: store ({$trShape}) and history failure returns false");
+    }
+
+    // 13. Visibility
+    $trRef = new \ReflectionMethod(plgVmShipmentParcellocker::class, 'plgVmOnStoreParcelLockerForOrder');
+    $assertTrue($trRef->isPublic(), 'Trigger: method is public');
+    $assertTrue(str_starts_with($trRef->getName(), 'plgVm'), 'Trigger: name starts with plgVm');
+    $assertTrue(!str_starts_with($trRef->getName(), '_') && !str_starts_with($trRef->getName(), 'on'), 'Trigger: name does not start with _ or on, so VirtueMart 4.8.10 registers it as a listener');
+
+    // 14. Empty cartPrices
+    foreach ([[], null] as $trIdx => $trPrices) {
+        [$trP] = $resetEnv();
+        $trCartE = new VirtueMartCart();
+        $trCartE->cartPrices = $trPrices;
+        $assertSame(true, $trP->plgVmOnStoreParcelLockerForOrder($trCartE, $trOrder(816), 'RSL218'), "Trigger: empty cartPrices variant {$trIdx} returns true");
+        $assertSame(12.5, $trP->storedData[0]['shipment_cost'] ?? null, "Trigger: empty cartPrices variant {$trIdx} charges full cost");
+    }
+
+    // 15. Existing row with empty locker code
+    [$trP] = $resetEnv();
+    $trP->plgVmConfirmedOrder($trCart(50.0), $trOrder(817));
+    $assertSame(1, count($trP->storedData), 'Trigger: back-office row created');
+    $assertSame('', $trP->storedData[0]['locker_code'] ?? null, 'Trigger: back-office row has empty locker code');
+    $trSnapRow = $trP->storedData[0];
+    $assertSame(true, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(817), 'RSL218', 'Gdańsk, Długa 5'), 'Trigger: fills empty locker on existing row');
+    $assertSame(1, count($trP->storedData), 'Trigger: fill keeps one row');
+    $assertSame($trSnapRow['id'] ?? null, $trP->storedData[0]['id'] ?? 'x', 'Trigger: fill keeps row id');
+    $assertSame('RSL218', $trP->storedData[0]['locker_code'] ?? null, 'Trigger: fill sets locker code');
+    $assertSame('Gdańsk, Długa 5', $trP->storedData[0]['locker_address'] ?? null, 'Trigger: fill sets locker address');
+    $trExpect = $trSnapRow;
+    $trExpect['locker_code'] = 'RSL218';
+    $trExpect['locker_address'] = 'Gdańsk, Długa 5';
+    $assertSame($trExpect, $trP->storedData[0], 'Trigger: fill leaves every other column unchanged');
+    $assertSame('', $trP->orderDataCache[817]->locker_code ?? null, 'Trigger: per-request cache still holds the old row, like VirtueMart');
+    $assertSame(true, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(817), 'RSL218', 'Gdańsk, Długa 5'), 'Trigger: second fill with stale cache returns true');
+    $assertSame(1, count($trP->storedData), 'Trigger: second fill keeps one row');
+    $assertSame($trExpect, $trP->storedData[0], 'Trigger: second fill keeps same values');
+    [$trP] = $resetEnv();
+    $trP->plgVmConfirmedOrder($trCart(50.0), $trOrder(818));
+    $trP->storeBehaviorQueue = ['id_zero'];
+    $assertSame(false, $trP->plgVmOnStoreParcelLockerForOrder($trCart(50.0), $trOrder(818), 'RSL218'), 'Trigger: failed in-place update returns false');
+    $assertSame('', $trP->storedData[0]['locker_code'] ?? null, 'Trigger: failed update keeps empty locker code');
 
     // Static scan: no 3-arg session calls or session->clear() in src/ and no dead session hooks (H2, L4, L9)
     $srcParcellocker = (string) file_get_contents(dirname(__DIR__) . '/src/parcellocker.php');

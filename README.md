@@ -77,6 +77,40 @@ When an order is confirmed, the plugin stores a row in `#__virtuemart_shipment_p
 - `locker_code` (`varchar(50)`): sanitized parcel locker code,
 - `locker_address` (`varchar(300)`): sanitized street/city address returned by GeoWidget (empty in manual mode).
 
+The same row can also be written by another plugin through the integration trigger `plgVmOnStoreParcelLockerForOrder`, for orders that are not created through the customer checkout. The table and columns are the same. See [Integration API for other plugins](#integration-api-for-other-plugins).
+
+## Integration API for other plugins
+
+Another plugin, such as a payment integration, may create VirtueMart orders from a server-to-server request that has no customer session. Such a plugin can store the customer's parcel locker for the order through the trigger `plgVmOnStoreParcelLockerForOrder`, available since 1.1.0. Normal checkout does not need it: the plugin stores the locker itself when the order is confirmed.
+
+The trigger takes these parameters, in this order:
+
+- `VirtueMartCart $cart`: the cart the order was created from. Products and prices must already be prepared, because the stored order weight and the free-shipping decision are computed from it. An empty `cartPrices` is tolerated and means no free shipping.
+- `array $order`: the array returned by `VirtueMartModelOrders::getOrder()` for the created order. It must contain `details` and `BT`, with `virtuemart_order_id`, `order_number`, `virtuemart_shipmentmethod_id` and `order_status`.
+- `string $lockerCode`: the InPost point code, for example `RSL218`.
+- `string $lockerAddress` (optional, default empty string): the locker address. It may be empty.
+
+The trigger uses the normal VirtueMart plugin event mechanism. The caller must import the `vmshipment` plugin group first, because `vDispatcher::trigger()` on Joomla 4 and 5 does not import plugins:
+
+```php
+vDispatcher::importVMPlugins('vmshipment');
+$results = vDispatcher::trigger('plgVmOnStoreParcelLockerForOrder', [$cart, $order, 'RSL218', $lockerAddress]);
+$stored  = in_array(true, $results, true);
+```
+
+The method returns the following values:
+
+- `true`: the locker is stored for the order. This is also returned for an identical repeated call, where nothing is written again, and when an existing row for the order had an empty locker code (for example a row written for an order created in the VirtueMart back office). That row is then completed in place.
+- `false`: the input is invalid (no `BT` object, or an order ID that is not positive), the locker code is empty after sanitizing, a different locker is already stored for the order (it is not overwritten, and the conflict is logged with `vmError`), or nothing could be saved. When the shipment row cannot be stored, the locker is written to the order history instead and the result is still `true`. `false` means that both attempts failed.
+- `null`: not applicable. The order's shipment method is not a method of this plugin, or the method no longer exists.
+
+Joomla ignores `null` results of legacy plugin listeners. The array returned by `vDispatcher::trigger()` therefore contains only `true` or `false` values from this plugin. It is empty when the order does not use a parcel locker method, or when this plugin is not installed or not enabled. Nothing happens in those cases.
+
+- **Idempotent:** calling the trigger again for the same order and locker code is safe. The trigger never adds a second row for an order that already has one.
+- **Session:** the trigger never reads or writes the session, and it never sets the confirmed-order session marker. It is therefore safe to call from an anonymous server request.
+- **Untrusted input:** HTML tags and control characters are removed, whitespace is collapsed, and the code and address are cut to 50 and 300 characters. Display code escapes the values on output.
+- **No getter:** the plugin does not offer an API to read the locker back.
+
 ## Known Limitations
 
 - **Manual fallback validation:** Without a GeoWidget token, the manual text input accepts any text up to 50 characters (HTML tags and control characters are stripped, whitespace is collapsed) and does not verify whether the entered code exists in the InPost network.
