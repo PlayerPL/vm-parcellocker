@@ -1643,6 +1643,37 @@ namespace {
     $assertSame('POZ-SURVIVE-99', $appH3AllFail->session->get('plgVmShipmentParcellocker.locker_code', ''), 'H3 (all fail): preserves session locker code untouched');
     $assertSame('Poznan, Rynek 2', $appH3AllFail->session->get('plgVmShipmentParcellocker.locker_address', ''), 'H3 (all fail): preserves session locker address untouched');
 
+    // 6c. plgVmConfirmedOrder branches not covered above: unknown method and non-positive order ID
+    [$pluginBr, $appBr] = $resetEnv();
+    $appBr->session->set('plgVmShipmentParcellocker.locker_code', 'GDY01M');
+    $appBr->session->set('plgVmShipmentParcellocker.locker_address', 'Gdynia, Morska 1');
+    $appBr->session->set('user', 'customer-7');
+    $cartBr = new VirtueMartCart();
+    $cartBr->cartPrices = ['salesPrice' => 50.0];
+    $orderBr = [
+        'details' => [
+            'BT' => (object) [
+                'virtuemart_order_id'          => 901,
+                'order_number'                 => 'ORD-901',
+                'virtuemart_shipmentmethod_id' => 12345,
+            ],
+        ],
+    ];
+    $assertSame(null, $pluginBr->plgVmConfirmedOrder($cartBr, $orderBr), 'Unknown method: plgVmConfirmedOrder returns null');
+    $assertSame([], $pluginBr->storedData, 'Unknown method: nothing is stored');
+    $assertSame('', $appBr->session->get('plgVmShipmentParcellocker.locker_code', ''), 'Unknown method: session locker code cleared');
+    $assertSame('', $appBr->session->get('plgVmShipmentParcellocker.locker_address', ''), 'Unknown method: session locker address cleared');
+    $assertSame('customer-7', $appBr->session->get('user'), 'Unknown method: unrelated session key survives');
+
+    $appBr->session->set('plgVmShipmentParcellocker.locker_code', 'GDY01M');
+    $appBr->session->set('plgVmShipmentParcellocker.locker_address', 'Gdynia, Morska 1');
+    $orderBr['details']['BT']->virtuemart_shipmentmethod_id = 10;
+    $orderBr['details']['BT']->virtuemart_order_id = 0;
+    $assertSame(true, $pluginBr->plgVmConfirmedOrder($cartBr, $orderBr), 'Order ID 0: plgVmConfirmedOrder returns true');
+    $assertSame('GDY01M', $pluginBr->storedData[0]['locker_code'] ?? null, 'Order ID 0: row is still stored with the session locker');
+    $assertSame('', $appBr->session->get('plgVmShipmentParcellocker.locker_code', ''), 'Order ID 0: session locker cleared instead of marked');
+    $assertSame(0, $appBr->session->get('plgVmShipmentParcellocker.confirmed_order_id', 0), 'Order ID 0: confirmed-order marker not set');
+
     // Static scan: no 3-arg session calls or session->clear() in src/ and no dead session hooks (H2, L4, L9)
     $srcParcellocker = (string) file_get_contents(dirname(__DIR__) . '/src/parcellocker.php');
     $assertSame(0, preg_match('/->\s*(?:get|set)\s*\([^;()]*,[^;()]*,/', $srcParcellocker), 'H2: Zero 3-argument session->get/set calls in src/parcellocker.php');
