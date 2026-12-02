@@ -9,7 +9,7 @@
 | Wersja | Wspierana | Uwagi |
 |---|---|---|
 | `1.1.x` | Tak | Bieżące wydanie dla Joomla 5 / VirtueMart 4 / PHP 8.1+ (zalecane 8.3+) |
-| `1.0.x` | Nie | Zaktualizuj do 1.1.x. Ta wersja jest zgodna wstecz z 1.0.x. |
+| `1.0.x` | Nie | Zaktualizuj do 1.1.x, która jest zgodna wstecz z 1.0.x. |
 
 ### Zgłaszanie podatności
 
