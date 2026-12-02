@@ -1715,6 +1715,42 @@ namespace {
     $assertSame('', $appBr->session->get('plgVmShipmentParcellocker.locker_code', ''), 'Order ID 0: session locker cleared instead of marked');
     $assertSame(0, $appBr->session->get('plgVmShipmentParcellocker.confirmed_order_id', 0), 'Order ID 0: confirmed-order marker not set');
 
+    // Missing or non-object BT and non-array $order behave like the unknown-method branch, without PHP warnings
+    $brInvalidOrders = [
+        'missing BT'            => ['details' => []],
+        'missing details'       => [],
+        'BT null'               => ['details' => ['BT' => null]],
+        'BT array'              => ['details' => ['BT' => ['virtuemart_order_id' => 902, 'virtuemart_shipmentmethod_id' => 10]]],
+        'BT without method id'  => ['details' => ['BT' => (object) ['virtuemart_order_id' => 903, 'order_number' => 'ORD-903']]],
+        'order null'            => null,
+        'order string'          => 'ORD-904',
+        'order int'             => 904,
+        'order object'          => (object) ['details' => ['BT' => (object) ['virtuemart_shipmentmethod_id' => 10]]],
+    ];
+    foreach ($brInvalidOrders as $brLabel => $brOrder) {
+        [$pluginBi, $appBi] = $resetEnv();
+        $appBi->session->set('plgVmShipmentParcellocker.locker_code', 'GDY01M');
+        $appBi->session->set('plgVmShipmentParcellocker.locker_address', 'Gdynia, Morska 1');
+        $appBi->session->set('plgVmShipmentParcellocker.confirmed_order_id', 900);
+        $appBi->session->set('user', 'customer-7');
+
+        try {
+            $brResult = $pluginBi->plgVmConfirmedOrder(new VirtueMartCart(), $brOrder);
+            $brError = '';
+        } catch (\Throwable $e) {
+            $brResult = 'exception';
+            $brError = get_class($e) . ': ' . $e->getMessage();
+        }
+
+        $assertSame('', $brError, "Invalid order ({$brLabel}): no PHP warning or error");
+        $assertSame(null, $brResult, "Invalid order ({$brLabel}): plgVmConfirmedOrder returns null");
+        $assertSame([], $pluginBi->storedData, "Invalid order ({$brLabel}): nothing is stored");
+        $assertSame('', $appBi->session->get('plgVmShipmentParcellocker.locker_code', ''), "Invalid order ({$brLabel}): session locker code cleared");
+        $assertSame('', $appBi->session->get('plgVmShipmentParcellocker.locker_address', ''), "Invalid order ({$brLabel}): session locker address cleared");
+        $assertSame(0, $appBi->session->get('plgVmShipmentParcellocker.confirmed_order_id', 0), "Invalid order ({$brLabel}): confirmed-order marker cleared");
+        $assertSame('customer-7', $appBi->session->get('user'), "Invalid order ({$brLabel}): unrelated session key survives");
+    }
+
     // 6d. plgVmOnStoreParcelLockerForOrder integration trigger (session-free storage for other plugins)
     $trOrder = static function (int $id, int $methodId = 10): array {
         return [
