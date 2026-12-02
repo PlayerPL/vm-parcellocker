@@ -45,6 +45,15 @@ class plgVmShipmentParcellocker extends vmPSPlugin
 
 	private const MAX_LOCKER_ADDRESS_LENGTH = 300;
 
+	/**
+	 * Outcomes of persistShipmentRow(): shipment row stored, only the order-history fallback saved, nothing saved.
+	 */
+	private const PERSIST_ROW_STORED = 'row_stored';
+
+	private const PERSIST_HISTORY_SAVED = 'history_saved';
+
+	private const PERSIST_NOTHING_SAVED = 'nothing_saved';
+
 	private const GEOWIDGET_PROD_BASE_URL = 'https://geowidget.inpost.pl';
 
 	private const GEOWIDGET_SANDBOX_BASE_URL = 'https://sandbox-easy-geowidget-sdk.easypack24.net';
@@ -221,53 +230,13 @@ class plgVmShipmentParcellocker extends vmPSPlugin
 		 * cart, so a retry after a failed payment would look stale and lose a locker that passed
 		 * plgVmOnCheckoutCheckDataShipment() in this same request.
 		 */
-		$this->convertToVendorCurrency($method);
-
-		$cartPrices     = is_array($cart->cartPrices) ? $cart->cartPrices : [];
-		$salesPrice     = (float) ($cartPrices['salesPrice'] ?? 0.0);
-		$isFreeShipment = $method->free_shipment > 0.0 && $salesPrice >= $method->free_shipment;
-		$weightUnit     = !empty($method->weight_unit) ? (string) $method->weight_unit : 'KG';
-
 		$lockerCode    = $this->getSessionLockerCode();
 		$lockerAddress = $this->getSessionLockerAddress();
-		$orderNumber   = (string) ($order['details']['BT']->order_number ?? '');
-		$orderStatus   = (string) ($order['details']['BT']->order_status ?? 'P');
 
-		$values = [
-			'virtuemart_order_id'          => $order['details']['BT']->virtuemart_order_id,
-			'order_number'                 => $orderNumber,
-			'virtuemart_shipmentmethod_id' => $order['details']['BT']->virtuemart_shipmentmethod_id,
-			'shipment_name'                => (string) ($method->shipment_name ?? ''),
-			'order_weight'                 => $this->calculateOrderWeight($cart, $weightUnit),
-			'shipment_weight_unit'         => $weightUnit,
-			'shipment_cost'                => $isFreeShipment ? 0.0 : $this->normalizeFloat($method->cost ?? 0),
-			'shipment_package_fee'         => $isFreeShipment ? 0.0 : $this->normalizeFloat($method->package_fee ?? 0),
-			'tax_id'                       => $method->tax_id ?? 0,
-			'locker_code'                  => $lockerCode,
-			'locker_address'               => $lockerAddress,
-		];
-
-		$stored   = $this->storePSPluginInternalData($values);
-		$storedId = $this->extractStoredRecordId($stored, $values);
-
-		if ($storedId <= 0)
+		if ($this->persistShipmentRow($cart, $order, $method, $lockerCode, $lockerAddress) === self::PERSIST_NOTHING_SAVED)
 		{
-			// VirtueMart ignores this hook's return value and the order already exists, so keep the
-			// locker visible to the admin in the order history and log the failure.
-			$historySaved = $this->saveLockerToOrderHistory($orderId, $orderStatus, $lockerCode, $lockerAddress);
-
-			vmError(
-				sprintf(
-					'Parcel locker: failed to store shipment data for order %s (locker: %s).',
-					$orderNumber !== '' ? $orderNumber : (string) $orderId,
-					$lockerCode
-				)
-			);
-
-			if (!$historySaved)
-			{
-				return true;
-			}
+			// Nothing was saved: leave the session locker untouched and do not mark it as confirmed.
+			return true;
 		}
 
 		// Mark the locker as confirmed for this order ID; clearStaleConfirmedLocker() drops it
@@ -282,6 +251,218 @@ class plgVmShipmentParcellocker extends vmPSPlugin
 		}
 
 		return true;
+	}
+
+	/**
+	 * Store the parcel locker of an order created outside the customer checkout.
+	 *
+	 * Integration trigger for other plugins, for example a payment integration that creates the order from a
+	 * server-to-server request without a customer session, so plgVmConfirmedOrder() never runs for it. The caller
+	 * imports the vmshipment plugin group and dispatches this event through VirtueMart's plugin events. The
+	 * session is never read or written. Repeating the call for the same order and locker code is safe.
+	 *
+	 * @param   VirtueMartCart  $cart           Cart the order was created from, with products and prices prepared
+	 * @param   mixed           $order          Order data array as returned by VirtueMartModelOrders::getOrder();
+	 *                                          anything without an object in details/BT is rejected
+	 * @param   mixed           $lockerCode     InPost point code string, for example RSL218; untrusted, sanitized here,
+	 *                                          non-scalar values count as empty
+	 * @param   mixed           $lockerAddress  Locker address string, may be empty; untrusted, sanitized here
+	 *
+	 * @return  boolean|null  True when the locker is stored for the order, including an identical repeated call and
+	 *                        the completion of a row with an empty locker code. False on invalid input, when the
+	 *                        order already has a different locker, or when nothing could be saved. Null when the
+	 *                        order does not use a shipment method of this plugin.
+	 *
+	 * @since   1.1.0
+	 */
+	public function plgVmOnStoreParcelLockerForOrder(VirtueMartCart $cart, $order, $lockerCode, $lockerAddress = '')
+	{
+		if (!is_array($order) || !is_object($order['details']['BT'] ?? null))
+		{
+			return false;
+		}
+
+		$orderBt = $order['details']['BT'];
+		$orderId = (int) ($orderBt->virtuemart_order_id ?? 0);
+
+		if ($orderId <= 0)
+		{
+			return false;
+		}
+
+		$methodId = (int) ($orderBt->virtuemart_shipmentmethod_id ?? 0);
+		$method   = $methodId > 0 ? $this->getVmPluginMethod($methodId) : false;
+
+		if (!$method)
+		{
+			return null;
+		}
+
+		if (!$this->selectedThisElement((string) ($method->shipment_element ?? '')))
+		{
+			return null;
+		}
+
+		$code    = is_scalar($lockerCode) ? $this->sanitizeLockerValue((string) $lockerCode, self::MAX_LOCKER_CODE_LENGTH) : '';
+		$address = is_scalar($lockerAddress) ? $this->sanitizeLockerValue((string) $lockerAddress, self::MAX_LOCKER_ADDRESS_LENGTH) : '';
+
+		if ($code === '')
+		{
+			return false;
+		}
+
+		$existing = $this->getOrderShipmentRecord($orderId);
+
+		if ($existing !== null)
+		{
+			$existingCode = $this->sanitizeLockerValue((string) ($existing->locker_code ?? ''), self::MAX_LOCKER_CODE_LENGTH);
+
+			if ($existingCode === $code)
+			{
+				return true;
+			}
+
+			if ($existingCode !== '')
+			{
+				$orderNumber = (string) ($orderBt->order_number ?? '');
+
+				vmError(
+					sprintf(
+						'Parcel locker: order %s already has locker %s; locker %s was not stored.',
+						$orderNumber !== '' ? $orderNumber : (string) $orderId,
+						$existingCode,
+						$code
+					)
+				);
+
+				return false;
+			}
+
+			// A row without a locker, e.g. written by plgVmConfirmedOrder() for an order created in the back office.
+			return $this->updateShipmentRowLocker($existing, $code, $address);
+		}
+
+		return $this->persistShipmentRow($cart, $order, $method, $code, $address) !== self::PERSIST_NOTHING_SAVED;
+	}
+
+	/**
+	 * Fill in the locker of an existing shipment row in place, keeping its id and all other columns.
+	 *
+	 * The stored columns are passed back unchanged and the row is preloaded, so VmTable updates the row by its
+	 * primary key instead of inserting a second one or resetting columns that are not part of the update.
+	 *
+	 * @param   \stdClass  $row            Stored shipment row
+	 * @param   string     $lockerCode     Sanitized locker code
+	 * @param   string     $lockerAddress  Sanitized locker address
+	 *
+	 * @return  boolean  True when the store reports the same row id
+	 *
+	 * @since   1.1.0
+	 */
+	private function updateShipmentRowLocker(\stdClass $row, string $lockerCode, string $lockerAddress): bool
+	{
+		$rowId = (int) ($row->{$this->_tablepkey} ?? 0);
+
+		if ($rowId <= 0)
+		{
+			return false;
+		}
+
+		$values = [];
+
+		foreach ($this->tableFields as $field)
+		{
+			if (property_exists($row, $field))
+			{
+				$values[$field] = $row->{$field};
+			}
+		}
+
+		$values[$this->_tablepkey] = $rowId;
+		$values['locker_code']     = $lockerCode;
+		$values['locker_address']  = $lockerAddress;
+
+		$stored = $this->storePSPluginInternalData($values, 0, true);
+
+		return $this->extractStoredRecordId($stored, $values) === $rowId;
+	}
+
+	/**
+	 * Build the shipment row for an order and store it, falling back to the order history when the store fails.
+	 *
+	 * Shared by plgVmConfirmedOrder() and plgVmOnStoreParcelLockerForOrder(). It never reads or writes the session.
+	 *
+	 * @param   VirtueMartCart  $cart           Cart the order was created from; cartPrices may be empty
+	 * @param   array           $order          Order data with details and BT, as returned by VirtueMartModelOrders::getOrder()
+	 * @param   \stdClass       $method         Resolved shipment method of this plugin
+	 * @param   string          $lockerCode     Sanitized locker code
+	 * @param   string          $lockerAddress  Sanitized locker address
+	 *
+	 * @return  string  PERSIST_ROW_STORED when the shipment row was stored, PERSIST_HISTORY_SAVED when only the
+	 *                  order-history fallback was saved, PERSIST_NOTHING_SAVED when neither could be saved.
+	 *
+	 * @since   1.1.0
+	 */
+	private function persistShipmentRow(
+		VirtueMartCart $cart,
+		array $order,
+		$method,
+		string $lockerCode,
+		string $lockerAddress
+	): string
+	{
+		$orderBt = $order['details']['BT'] ?? null;
+
+		if (!is_object($orderBt))
+		{
+			$orderBt = new \stdClass;
+		}
+
+		$this->convertToVendorCurrency($method);
+
+		$cartPrices     = is_array($cart->cartPrices) ? $cart->cartPrices : [];
+		$salesPrice     = (float) ($cartPrices['salesPrice'] ?? 0.0);
+		$isFreeShipment = $method->free_shipment > 0.0 && $salesPrice >= $method->free_shipment;
+		$weightUnit     = !empty($method->weight_unit) ? (string) $method->weight_unit : 'KG';
+
+		$orderId     = (int) ($orderBt->virtuemart_order_id ?? 0);
+		$orderNumber = (string) ($orderBt->order_number ?? '');
+		$orderStatus = (string) ($orderBt->order_status ?? 'P');
+
+		$values = [
+			'virtuemart_order_id'          => $orderBt->virtuemart_order_id ?? null,
+			'order_number'                 => $orderNumber,
+			'virtuemart_shipmentmethod_id' => $orderBt->virtuemart_shipmentmethod_id ?? null,
+			'shipment_name'                => (string) ($method->shipment_name ?? ''),
+			'order_weight'                 => $this->calculateOrderWeight($cart, $weightUnit),
+			'shipment_weight_unit'         => $weightUnit,
+			'shipment_cost'                => $isFreeShipment ? 0.0 : $this->normalizeFloat($method->cost ?? 0),
+			'shipment_package_fee'         => $isFreeShipment ? 0.0 : $this->normalizeFloat($method->package_fee ?? 0),
+			'tax_id'                       => $method->tax_id ?? 0,
+			'locker_code'                  => $lockerCode,
+			'locker_address'               => $lockerAddress,
+		];
+
+		$stored   = $this->storePSPluginInternalData($values);
+		$storedId = $this->extractStoredRecordId($stored, $values);
+
+		if ($storedId > 0)
+		{
+			return self::PERSIST_ROW_STORED;
+		}
+
+		// The order already exists, so keep the locker visible to the admin in the order history and log the failure.
+		$historySaved = $this->saveLockerToOrderHistory($orderId, $orderStatus, $lockerCode, $lockerAddress);
+
+		vmError(
+			sprintf(
+				'Parcel locker: failed to store shipment data for order %s (locker: %s).',
+				$orderNumber !== '' ? $orderNumber : (string) $orderId,
+				$lockerCode
+			)
+		);
+
+		return $historySaved ? self::PERSIST_HISTORY_SAVED : self::PERSIST_NOTHING_SAVED;
 	}
 
 	/**
