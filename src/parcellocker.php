@@ -202,16 +202,18 @@ class plgVmShipmentParcellocker extends vmPSPlugin
 	 * Store shipment and selected parcel locker data once an order is confirmed.
 	 *
 	 * @param   VirtueMartCart  $cart   Active shopping cart
-	 * @param   array           $order  Confirmed order data
+	 * @param   mixed           $order  Confirmed order data array from VirtueMartModelOrders::getOrder(); without a
+	 *                                  BT object in details it is handled like an unknown shipment method
 	 *
 	 * @return  boolean|null
 	 */
 	public function plgVmConfirmedOrder(VirtueMartCart $cart, $order)
 	{
-		$orderBt = $order['details']['BT'] ?? null;
+		$orderBt = is_array($order) ? ($order['details']['BT'] ?? null) : null;
 		$orderId = is_object($orderBt) ? (int) ($orderBt->virtuemart_order_id ?? 0) : 0;
+		$method  = is_object($orderBt) ? $this->getVmPluginMethod($orderBt->virtuemart_shipmentmethod_id ?? 0) : false;
 
-		if (!($method = $this->getVmPluginMethod($order['details']['BT']->virtuemart_shipmentmethod_id)))
+		if (!$method)
 		{
 			$this->clearSessionLocker();
 

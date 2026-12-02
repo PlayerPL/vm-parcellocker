@@ -5,7 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - 2026-12-01
+## [1.1.1] - 2026-12-02
+
+### Fixed
+
+- `plgVmConfirmedOrder` reads the shipment method ID from the null-safe order `BT` data. An order without a `BT` object, or an order that is not an array, is handled like an unknown shipment method (the session locker is cleared and `null` is returned) instead of raising PHP warnings. No other behaviour changes.
+
+### Changed
+
+- README, "Known Limitations": documents that the locker selection is not protected by a CSRF token (VirtueMart 4.8.10 does not check one when the cart changes the shipment or payment method either), and that in map mode the posted code is only sanitized, not checked against the InPost network.
+- The 1.1.0 entry below now shows the actual release date.
+
+## [1.1.0] - 2026-12-02
 
 ### Added
 
@@ -22,5 +33,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
+[1.1.1]: https://github.com/PlayerPL/vm-parcellocker/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/PlayerPL/vm-parcellocker/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/PlayerPL/vm-parcellocker/releases/tag/v1.0.0
