@@ -8,7 +8,8 @@
 
 | Wersja | Wspierana | Uwagi |
 |---|---|---|
-| `1.0.x` | Tak | Bieżące wydanie dla Joomla 5 / VirtueMart 4 / PHP 8.1+ (zalecane 8.3+) |
+| `1.1.x` | Tak | Bieżące wydanie dla Joomla 5 / VirtueMart 4 / PHP 8.1+ (zalecane 8.3+) |
+| `1.0.x` | Nie | Zaktualizuj do 1.1.x. Ta wersja jest zgodna wstecz z 1.0.x. |
 
 ### Zgłaszanie podatności
 
@@ -33,7 +34,8 @@ Potwierdzimy otrzymanie zgłoszenia najszybciej, jak to możliwe. Uzgodnimy z to
 
 | Version | Supported | Notes |
 |---|---|---|
-| `1.0.x` | Yes | Current release for Joomla 5 / VirtueMart 4 / PHP 8.1+ (8.3+ recommended) |
+| `1.1.x` | Yes | Current release for Joomla 5 / VirtueMart 4 / PHP 8.1+ (8.3+ recommended) |
+| `1.0.x` | No | Upgrade to 1.1.x, which is backward compatible with 1.0.x. |
 
 ### Reporting a Vulnerability
 
