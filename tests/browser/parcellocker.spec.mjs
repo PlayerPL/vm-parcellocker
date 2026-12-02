@@ -1,7 +1,7 @@
 /**
  * Playwright headless-browser tests for Parcel Locker Shipping for VirtueMart (InPost).
  *
- * Scenarios (see README.md for how to configure the shop for each mode):
+ * Scenarios (see tests/browser/README.md for how to configure the shop for each mode):
  * 1. Guest cart, no country, oncheckout_ajax=1: method hidden -> select Poland -> method appears through
  *    VirtueMart's AJAX #cart-view swap (no page reload) -> map button opens the map, <inpost-geowidget> has size.
  * 2. window.onParcelLockerSelected_N({...}) fills #parcellocker_code_N and every .parcellocker_title badge,
@@ -10,7 +10,7 @@
  * 4. Manual mode (empty token): typing a code + Enter does not submit the form, checks radio, updates badge.
  * 5. Quantity change makes the method disappear and reappear (AJAX swaps) -> map button still works.
  *    (Under strict CSP, scenarios 1 and 5 need VirtueMart's own AJAX, whose inline scripts the policy
- *    blocks: 1 runs as 1s without the country step, 5 is skipped. See README.)
+ *    blocks: 1 runs as 1s without the country step, 5 is skipped. See tests/browser/README.md.)
  * 6. Strict CSP (VM_TEST_CSP=strict): enforced policy without 'unsafe-inline' in script-src; the suite
  *    collects securitypolicyviolation events and fails on any caused by the plugin; VirtueMart core and
  *    GeoWidget SDK violations are recorded separately in test-results/csp-violations.json.
@@ -113,8 +113,8 @@ async function addProductToCart(page) {
 	// Product page first (loads the shop assets; under strict CSP its violations are recorded by the fixture).
 	await page.goto(`/index.php?option=com_virtuemart&view=productdetails&virtuemart_product_id=${PRODUCT_ID}`);
 	// Submit the product's own add-to-cart form (incl. its CSRF token) without the page JavaScript. The
-	// product page button is VirtueMart's own JS, which a strict CSP breaks (see README), and is not what
-	// this suite verifies.
+	// product page button is VirtueMart's own JS, which a strict CSP breaks (see tests/browser/README.md),
+	// and is not what this suite verifies.
 	const fields = await page.evaluate((pid) => {
 		const idInput = document.querySelector(`input[name="virtuemart_product_id[]"][value="${pid}"]`);
 		if (!idInput || !idInput.form) {

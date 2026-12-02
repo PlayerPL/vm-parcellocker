@@ -1,96 +1,100 @@
-# Parcel Locker Shipping for VirtueMart (InPost)
+Polski | [English](README.en.md)
 
-A VirtueMart 4 shipment plugin for Joomla 5 that lets customers select an InPost Paczkomat parcel locker at checkout using the official InPost GeoWidget map, with a manual locker-code fallback when no GeoWidget token is configured.
+# Wysyłka do Paczkomatu (InPost) dla VirtueMart
 
-> **Trademark & non-affiliation notice:** *InPost* and *Paczkomat* are registered trademarks of InPost sp. z o.o. This project is an independent open-source VirtueMart plugin and is not affiliated with, endorsed by, or maintained by InPost.
+Wtyczka metody dostawy dla VirtueMart 4 i Joomla 5. Klient wybiera Paczkomat InPost przy składaniu zamówienia na oficjalnej mapie InPost GeoWidget. Jeśli nie skonfigurujesz tokenu GeoWidget, klient wpisze kod paczkomatu ręcznie.
+
+> **Znaki towarowe i brak powiązań z InPost:** *InPost* i *Paczkomat* są zarejestrowanymi znakami towarowymi InPost sp. z o.o. Ten projekt jest niezależną wtyczką open source dla VirtueMart. InPost nie jest z nim powiązany, nie rekomenduje go i go nie rozwija.
 >
-> **Origin:** This plugin is the successor to the 2015 InPost parcel locker plugin for VirtueMart by Norbert Sulżycki.
+> **Pochodzenie:** wtyczka jest następczynią wtyczki paczkomatów InPost dla VirtueMart z 2015 roku, której autorem jest Norbert Sulżycki.
 
-## Features
+## Funkcje
 
-- Interactive **InPost GeoWidget v5** map drawer inside VirtueMart cart & checkout (when an API token is configured), supporting both standard parcel collection (`parcelCollect`) and cash-on-delivery (`parcelCollectPayment`) modes.
-- **AJAX-ready & lazy-loaded map assets:** Front-end CSS and controller JS register on initial cart load via `WebAssetManager` (with an idempotent `#cart-js` bootstrap fallback for custom OPC templates), and the GeoWidget SDK is loaded lazily on first map open inside a visible container.
-- **Manual locker-code input fallback** when no GeoWidget token is set (with Enter-key guard preventing accidental cart form submission).
-- **Server-side checkout validation** (`plgVmOnCheckoutCheckDataShipment`) ensuring a parcel locker is chosen before order confirmation, without blocking virtual/non-shipping carts.
-- **Resilient session lifecycle & order storage:** Preserves the selected locker across failed/cancelled payment attempts, clears it once the cart is emptied or a different method is confirmed, and records the locker in the order history (`#__virtuemart_order_histories`) if the shipment row cannot be saved.
-- Standard VirtueMart restrictions, pricing, and multi-currency conversion: countries, allowed/blocking categories, weight range, item count range, order amount range, shipping cost, package fee, tax rule, and free-shipping threshold (with localized thousands-separator parsing).
-- Displays the chosen locker code and address in front-end order details, order emails, invoice/print views (via `plgVmOnShowOrderFEShipment`), and back-end order details — even if the shipment method is later unpublished.
-- Self-contained localization included covering all 9 InPost Group countries plus Central Europe: Czech (`cs-CZ`), Dutch (`nl-NL`), English (`en-GB`), French (`fr-FR`), German (`de-DE`), Italian (`it-IT`), Polish (`pl-PL`), Portuguese (`pt-PT`), Slovak (`sk-SK`), and Spanish (`es-ES`).
+- Interaktywna mapa **InPost GeoWidget v5** w wysuwanym panelu w koszyku VirtueMart i przy składaniu zamówienia (gdy skonfigurujesz token API). Obsługuje standardowy odbiór paczek (`parcelCollect`) i płatność za pobraniem (`parcelCollectPayment`).
+- **Zgodność z AJAX i ładowanie mapy na żądanie:** wtyczka rejestruje swój CSS i skrypt sterujący przez `WebAssetManager` przy pierwszym wczytaniu koszyka. Dla własnych szablonów OPC ma idempotentny zapasowy skrypt startowy w `#cart-js`. SDK GeoWidget wczytuje się dopiero przy pierwszym otwarciu mapy w widocznym kontenerze.
+- **Pole do ręcznego wpisania kodu paczkomatu**, gdy nie ustawisz tokenu GeoWidget. Klawisz Enter w tym polu nie wysyła przypadkiem formularza koszyka.
+- **Sprawdzanie po stronie serwera przy składaniu zamówienia** (`plgVmOnCheckoutCheckDataShipment`): klient musi wybrać paczkomat, zanim potwierdzi zamówienie. Wtyczka nie blokuje koszyków z produktami wirtualnymi ani koszyków bez wysyłki.
+- **Odporna obsługa sesji i zapis w zamówieniu:** wybrany paczkomat pozostaje zapisany po nieudanej lub anulowanej płatności. Wtyczka usuwa go, gdy klient opróżni koszyk albo potwierdzi zamówienie z inną metodą. Jeśli wiersza wysyłki nie da się zapisać, wtyczka zapisuje paczkomat w historii zamówienia (`#__virtuemart_order_histories`).
+- Standardowe ograniczenia VirtueMart, ceny i przeliczanie walut: kraje, kategorie dozwolone i blokujące, zakres wagi, zakres liczby produktów, zakres wartości zamówienia, koszt wysyłki, opłata za opakowanie, reguła podatkowa i próg darmowej wysyłki (z obsługą lokalnych separatorów tysięcy).
+- Kod i adres wybranego paczkomatu widać w szczegółach zamówienia na stronie sklepu, w e-mailach z zamówieniem, na fakturze i w widoku do druku (przez `plgVmOnShowOrderFEShipment`) oraz w szczegółach zamówienia w panelu administracyjnym. Dane są widoczne także wtedy, gdy później wyłączysz publikację metody dostawy.
+- Wbudowane tłumaczenia dla wszystkich 9 krajów Grupy InPost i Europy Środkowej: czeski (`cs-CZ`), niderlandzki (`nl-NL`), angielski (`en-GB`), francuski (`fr-FR`), niemiecki (`de-DE`), włoski (`it-IT`), polski (`pl-PL`), portugalski (`pt-PT`), słowacki (`sk-SK`) i hiszpański (`es-ES`).
 
-## Requirements & Tested Version Matrix
+## Wymagania i przetestowane wersje
 
-- **PHP:** `8.1.0+` minimum, **`8.3+` recommended** (aligned with [Joomla 5.4 technical requirements](https://manual.joomla.org/docs/5.4/get-started/technical-requirements/); declared in `<php_minimum>8.1</php_minimum>` for Joomla's update checker and enforced during install/update by `src/script.php` `preflight()`).
-- **Joomla / VirtueMart:** Targeted at **Joomla 5.x** and **VirtueMart 4.x** (uses Joomla 5 `Factory`, `DatabaseInterface`, `HtmlDocument` / `WebAssetManager`, `ServiceProviderInterface` installer script, and 2-argument `SessionInterface` methods without relying on deprecated Joomla 3/4/5 shims).
+- **PHP:** minimum `8.1.0+`, **zalecane `8.3+`** (zgodnie z [wymaganiami technicznymi Joomla 5.4](https://manual.joomla.org/docs/5.4/get-started/technical-requirements/)). Wtyczka deklaruje tę wersję w `<php_minimum>8.1</php_minimum>` dla mechanizmu aktualizacji Joomla, a metoda `preflight()` w `src/script.php` wymusza ją przy instalacji i aktualizacji.
+- **Joomla / VirtueMart:** wtyczka jest przeznaczona dla **Joomla 5.x** i **VirtueMart 4.x**. Używa API Joomla 5: `Factory`, `DatabaseInterface`, `HtmlDocument` / `WebAssetManager`, skryptu instalacyjnego `ServiceProviderInterface` i dwuargumentowych metod `SessionInterface`. Nie korzysta z przestarzałych warstw zgodności Joomla 3/4/5.
 
-| Component | Tested Version | Notes |
+| Składnik | Przetestowana wersja | Uwagi |
 |---|---|---|
-| PHP | `8.3.37` (live Docker) / `8.1`, `8.2`, `8.3.36` & `8.4` (offline & CI) | Minimum `8.1.0`, recommended `8.3+` |
-| Joomla | `5.4.10` (Cassiopeia) | Clean ZIP install, checkout and order emails (Mailpit), uninstall |
-| VirtueMart | `4.8.8.11687` (sample data) | Guest and AJAX checkout (`oncheckout_ajax=1`), locker block/switch/free-shipping, localized amounts, BE/FE order views |
-| Browser | Chromium via Playwright `1.65.1` (desktop and Pixel 7 emulation) | Method revealed by AJAX country and quantity changes, map open/close, keyboard, manual entry, strict nonce-based CSP (`tests/browser/`) |
+| PHP | `8.3.37` (Docker, testy na żywo) / `8.1`, `8.2`, `8.3.36` i `8.4` (testy offline i CI) | Minimum `8.1.0`, zalecane `8.3+` |
+| Joomla | `5.4.10` (Cassiopeia) | Czysta instalacja z pliku ZIP, składanie zamówienia i e-maile z zamówieniem (Mailpit), odinstalowanie |
+| VirtueMart | `4.8.8.11687` (dane przykładowe) | Zamówienie jako gość i przez AJAX (`oncheckout_ajax=1`), blokowanie i zmiana metody z paczkomatem, darmowa wysyłka, kwoty w formacie lokalnym, widoki zamówienia w panelu administracyjnym i na stronie sklepu |
+| Przeglądarka | Chromium przez Playwright `1.65.1` (komputer i emulacja Pixel 7) | Metoda pojawia się po zmianie kraju i liczby sztuk przez AJAX, otwieranie i zamykanie mapy, obsługa klawiaturą, ręczne wpisanie kodu, ścisła polityka CSP z nonce (`tests/browser/`) |
 
-> **Joomla 6:** Not supported yet, because VirtueMart 4.8.8 itself is not Joomla 6 ready. The plugin is prepared for it: on Joomla 5.4.10 with "Log Deprecated API" enabled, the live test runs logged no deprecation entries from the plugin, and the code uses only the 2-argument session API and other non-deprecated Joomla 5 APIs.
+> **Joomla 6:** wtyczka jeszcze jej nie obsługuje, bo sam VirtueMart 4.8.8 nie jest gotowy na Joomla 6. Wtyczka jest do tego przygotowana. Testy na żywo na Joomla 5.4.10 z włączoną opcją „Rejestruj przestarzałe elementy API” („Log Deprecated API”) nie zapisały w dzienniku żadnego ostrzeżenia o przestarzałym API pochodzącego z wtyczki. Kod używa tylko dwuargumentowego API sesji i innych aktualnych (nieprzestarzałych) interfejsów Joomla 5.
 
-## Installation
+## Instalacja
 
-1. Download `plg_vmshipment_parcellocker-X.Y.Z.zip` from [GitHub Releases](https://github.com/PlayerPL/vm-parcellocker/releases), or build it locally with `./build/build.sh`.
-2. In Joomla Administrator, go to **System → Install → Extensions** and upload the ZIP package.
-3. Enable the plugin: **System → Manage → Plugins**, search for **Parcel Locker Shipping for VirtueMart (InPost)** (`vmshipment / parcellocker`), and set its status to **Enabled**.
-4. Go to **VirtueMart → Shop → Shipment Methods → New**, select **Parcel Locker Shipping for VirtueMart (InPost)** as the shipment plugin, configure its settings, and save.
+Nazwy menu Joomla pochodzą z polskiej wersji panelu administracyjnego Joomla 5.4. W nawiasach są nazwy z wersji angielskiej. Pakiet instalacyjny VirtueMart nie zawiera języka polskiego, dlatego menu VirtueMart ma nazwy angielskie.
 
-## Configuration
+1. Pobierz `plg_vmshipment_parcellocker-X.Y.Z.zip` z [GitHub Releases](https://github.com/PlayerPL/vm-parcellocker/releases) albo zbuduj go lokalnie poleceniem `./build/build.sh`.
+2. W panelu administracyjnym Joomla przejdź do **System → Instaluj → Rozszerzenia** (*System → Install → Extensions*) i wczytaj pakiet ZIP.
+3. Włącz wtyczkę. Przejdź do **System → Zarządzanie → Dodatki** (*System → Manage → Plugins*), wyszukaj **Wysyłka do Paczkomatu (InPost) dla VirtueMart** (*Parcel Locker Shipping for VirtueMart (InPost)*, `vmshipment / parcellocker`) i ustaw jej status na **Włączony** (*Enabled*).
+4. Przejdź do **VirtueMart → Shop → Shipment Methods → New**. Jako wtyczkę metody dostawy wybierz **Wysyłka do Paczkomatu (InPost) dla VirtueMart**, skonfiguruj ustawienia i zapisz.
 
-1. Obtain a public **GeoWidget API token** from your InPost Parcel Manager account at `manager.paczkomaty.pl` (**My Account → API → Geowidget**), or from `sandbox-manager.paczkomaty.pl` for Sandbox testing (see official [InPost GeoWidget v5 documentation](https://dokumentacja-inpost.atlassian.net/wiki/spaces/PL/pages/50069505/Geowidget+v5)).
-2. Paste the token into the **InPost GeoWidget token** field in the VirtueMart shipment method configuration.
+## Konfiguracja
 
-| Setting | Purpose |
+1. Pobierz publiczny **token API GeoWidget** z konta w Managerze Paczek InPost na `manager.paczkomaty.pl` (**Moje konto → API → Geowidget**). Do testów w środowisku Sandbox pobierz token z `sandbox-manager.paczkomaty.pl` (zobacz oficjalną [dokumentację InPost GeoWidget v5](https://dokumentacja-inpost.atlassian.net/wiki/spaces/PL/pages/50069505/Geowidget+v5)).
+2. Wklej token w polu **Token InPost GeoWidget** w konfiguracji metody dostawy VirtueMart.
+
+| Ustawienie | Do czego służy |
 |---|---|
-| **InPost GeoWidget token** | Public GeoWidget API token from `manager.paczkomaty.pl` (or `sandbox-manager.paczkomaty.pl` for Sandbox). When empty, checkout displays a plain text field for manual locker code entry. |
-| **InPost GeoWidget environment** | `Production` (`geowidget.inpost.pl`) for live store tokens or `Sandbox` (`sandbox-easy-geowidget-sdk.easypack24.net`) for test tokens from `sandbox-manager.paczkomaty.pl`. |
-| **InPost GeoWidget mode** | `parcelCollect` (default, standard parcel collection points) or `parcelCollectPayment` (points supporting cash-on-delivery / COD payment). |
-| **Map button style** | Visual preset for the cart map open/close buttons (`primary` default, `secondary`, `outline`, `inpost`, or `link`). Ignored when **Custom button CSS classes** is filled. |
-| **Custom button CSS classes** | Optional space-separated CSS classes applied to the map buttons (supports Bootstrap, UIkit, and Tailwind CSS utilities such as `hover:bg-yellow-400 md:px-4 py-0.5 w-1/2`); overrides **Map button style** when non-empty. |
-| **Countries / Categories / Blocking categories** | Standard VirtueMart availability restrictions. |
-| **Weight / Products / Order amount bounds** | Numeric min/max bounds (default weight stop: `25`, default unit: `KG`). |
-| **Cost / Package fee / Tax / Free shipping amount** | Shipping pricing and free-shipping threshold (`salesPrice >= free_shipment`), converted from the method's configured currency to the vendor currency. Accepts localized decimal and thousands separators (e.g. `12,50` or `1.000,00`); ambiguous single-separator 3-digit values such as `1.000` or `1,000` are rejected on save with a warning, and the field keeps its previously saved value (`0.250` and other values starting with `0` are read as decimals). |
-| **Logos** | Optional image displayed next to the shipment method title. |
+| **Token InPost GeoWidget** | Publiczny token API GeoWidget z `manager.paczkomaty.pl` (albo z `sandbox-manager.paczkomaty.pl` dla środowiska Sandbox). Gdy pole jest puste, klient przy składaniu zamówienia widzi zwykłe pole tekstowe do ręcznego wpisania kodu paczkomatu. |
+| **Środowisko InPost GeoWidget** | **Produkcja** (`geowidget.inpost.pl`) dla tokenów działającego sklepu albo **Sandbox** (`sandbox-easy-geowidget-sdk.easypack24.net`) dla tokenów testowych z `sandbox-manager.paczkomaty.pl`. |
+| **Tryb InPost GeoWidget** | **Standardowy odbiór paczek** (`parcelCollect`, domyślnie): standardowe punkty odbioru paczek. **Obsługa pobrania COD** (`parcelCollectPayment`): punkty, które obsługują płatność za pobraniem (COD). |
+| **Styl przycisku mapy** | Gotowy wygląd przycisków otwierania i zamykania mapy w koszyku: **Przycisk główny (domyślny z szablonu)** (`primary`, domyślnie), **Przycisk drugorzędny** (`secondary`), **Przycisk obrysowy** (`outline`), **Styl InPost (żółty)** (`inpost`) albo **Link tekstowy** (`link`). Wtyczka pomija to ustawienie, gdy wypełnisz pole **Własne klasy CSS przycisku**. |
+| **Własne klasy CSS przycisku** | Opcjonalne klasy CSS oddzielone spacjami, które wtyczka dodaje do przycisków mapy (działają klasy Bootstrap, UIkit i Tailwind CSS, np. `hover:bg-yellow-400 md:px-4 py-0.5 w-1/2`). Gdy pole nie jest puste, zastępuje ustawienie **Styl przycisku mapy**. |
+| **Kraje / Kategorie / Kategorie blokujące** | Standardowe ograniczenia dostępności VirtueMart. |
+| **Minimalna waga / Maksymalna waga / Minimalna liczba produktów / Maksymalna liczba produktów / Minimalna wartość zamówienia / Maksymalna wartość zamówienia** | Liczbowe progi minimalne i maksymalne (domyślna **Maksymalna waga**: `25`, domyślna **Jednostka wagi**: `KG`). |
+| **Koszt wysyłki / Opłata za opakowanie / Podatek / Darmowa wysyłka od kwoty** | Ceny wysyłki i próg darmowej wysyłki (`salesPrice >= free_shipment`). Wtyczka przelicza je z waluty ustawionej w metodzie na walutę sprzedawcy. Pola przyjmują lokalne separatory dziesiętne i tysięcy (np. `12,50` albo `1.000,00`). Niejednoznaczne wartości z jednym separatorem i trzema cyframi po nim, takie jak `1.000` albo `1,000`, wtyczka odrzuca przy zapisie i wyświetla ostrzeżenie. Pole zachowuje wtedy poprzednio zapisaną wartość (`0.250` i inne wartości zaczynające się od `0` wtyczka czyta jako ułamki dziesiętne). |
+| **Logotypy** | Opcjonalny obraz wyświetlany obok nazwy metody dostawy. |
 
 ## Content Security Policy (CSP)
 
-- **Plugin assets:** The plugin's front-end (`media/plg_vmshipment_parcellocker/css/parcellocker.css`, `media/plg_vmshipment_parcellocker/js/parcellocker.js`) and back-end (`media/plg_vmshipment_parcellocker/css/parcellocker-admin.css`) assets are external files registered via Joomla's `WebAssetManager`. The plugin's HTML has no inline `onclick`, `onkeydown` or `style` attributes. On a full page load the plugin adds no inline script, so it causes no CSP violations under a strict nonce-based policy (no `'unsafe-inline'` in `script-src`), tested with Joomla's HTTP Headers plugin.
-- **AJAX cart responses:** When VirtueMart refreshes the cart by AJAX (`tmpl=component`) or another extension loads it with a jQuery AJAX request, the plugin adds a small loader to `#cart-js` via `vmJsApi::addJScript()`, for one-page-checkout extensions whose first page load never included `parcellocker.js`. VirtueMart prints it as an inline `<script>` without a nonce, so a strict CSP blocks it. On standard VirtueMart carts that is harmless: `parcellocker.js` is already loaded in `<head>`.
-- **VirtueMart core under a strict CSP:** VirtueMart 4.8.8 itself relies on inline scripts and inline event handlers. With `'unsafe-inline'` removed from `script-src`, the country select no longer refreshes the cart, the quantity buttons stop updating it, and the product page "Add to Cart" button does not work. Check your shop before enforcing such a policy.
-- **InPost GeoWidget v5:** The SDK loads its script and stylesheet into the page and renders the map in an iframe; the map's own data and tile requests come from that iframe and are not covered by your page's policy. Hosts measured in Chromium (sandbox with a sandbox token; production loaded with the same token, so its in-frame data requests returned 403):
+- **Zasoby wtyczki:** pliki strony sklepu (`media/plg_vmshipment_parcellocker/css/parcellocker.css`, `media/plg_vmshipment_parcellocker/js/parcellocker.js`) i panelu administracyjnego (`media/plg_vmshipment_parcellocker/css/parcellocker-admin.css`) to zewnętrzne pliki rejestrowane przez `WebAssetManager` Joomla. HTML wtyczki nie ma atrybutów inline `onclick`, `onkeydown` ani `style`. Przy pełnym wczytaniu strony wtyczka nie dodaje żadnego skryptu inline. Dlatego nie powoduje naruszeń CSP przy ścisłej polityce z nonce (bez `'unsafe-inline'` w `script-src`). Sprawdziliśmy to z dodatkiem Joomla „System - Nagłówki HTTP” („System - HTTP Headers”).
+- **Odpowiedzi AJAX koszyka:** VirtueMart może odświeżyć koszyk przez AJAX (`tmpl=component`) albo inne rozszerzenie może wczytać koszyk żądaniem AJAX z jQuery. Wtedy wtyczka dodaje do `#cart-js` mały skrypt ładujący przez `vmJsApi::addJScript()`. Potrzebują go rozszerzenia typu one-page checkout, których pierwsze wczytanie strony nie zawierało `parcellocker.js`. VirtueMart wypisuje ten skrypt jako inline `<script>` bez nonce, więc ścisła polityka CSP go blokuje. W standardowych koszykach VirtueMart nie ma to znaczenia, bo `parcellocker.js` jest już wczytany w `<head>`.
+- **Rdzeń VirtueMart przy ścisłej CSP:** sam VirtueMart 4.8.8 korzysta ze skryptów inline i atrybutów obsługi zdarzeń inline. Po usunięciu `'unsafe-inline'` z `script-src` wybór kraju nie odświeża już koszyka, a przyciski liczby sztuk przestają go aktualizować. Na stronie produktu nie działa też przycisk dodawania do koszyka („Add to Cart”). Sprawdź swój sklep, zanim wymusisz taką politykę.
+- **InPost GeoWidget v5:** SDK wczytuje do strony swój skrypt i arkusz stylów, a mapę wyświetla w ramce iframe. Żądania danych i kafelków mapy wychodzą z tej ramki, więc polityka twojej strony ich nie obejmuje. Hosty zmierzone w Chromium (Sandbox z tokenem Sandbox; Produkcja wczytana z tym samym tokenem, więc jej żądania danych w ramce zwracały 403):
 
-  | Directive | Production | Sandbox |
+  | Dyrektywa | Produkcja | Sandbox |
   |---|---|---|
   | `script-src`, `style-src` | `https://geowidget.inpost.pl` | `https://sandbox-easy-geowidget-sdk.easypack24.net` |
   | `frame-src` | `https://geowidget-app.inpost.pl` | `https://sandbox-easy-geowidget.easypack24.net` |
 
-  The SDK also inserts inline `<style>` elements and an inline `style` attribute on its iframe. A strict `style-src` blocks them; the map still worked in testing, but add `'unsafe-inline'` to `style-src` if the widget looks wrong.
+  SDK dodaje też inline elementy `<style>` i inline atrybut `style` w swojej ramce iframe. Ścisła dyrektywa `style-src` je blokuje. W testach mapa nadal działała, ale jeśli widżet wygląda źle, dodaj `'unsafe-inline'` do `style-src`.
 
-## What Is Stored on the Order
+## Dane zapisywane w zamówieniu
 
-When an order is confirmed, the plugin stores a row in `#__virtuemart_shipment_plg_parcellocker` containing:
+Po potwierdzeniu zamówienia wtyczka zapisuje w tabeli `#__virtuemart_shipment_plg_parcellocker` wiersz, który zawiera:
 
-- standard VirtueMart shipment metadata (`virtuemart_order_id`, `order_number`, `virtuemart_shipmentmethod_id`, bare `shipment_name`, `order_weight` as `decimal(15,4)`, `shipment_weight_unit`, `shipment_cost`, `shipment_package_fee`, `tax_id`),
-- `locker_code` (`varchar(50)`): sanitized parcel locker code,
-- `locker_address` (`varchar(300)`): sanitized street/city address returned by GeoWidget (empty in manual mode).
+- standardowe metadane wysyłki VirtueMart (`virtuemart_order_id`, `order_number`, `virtuemart_shipmentmethod_id`, samą nazwę w `shipment_name`, `order_weight` jako `decimal(15,4)`, `shipment_weight_unit`, `shipment_cost`, `shipment_package_fee`, `tax_id`),
+- `locker_code` (`varchar(50)`): oczyszczony kod paczkomatu,
+- `locker_address` (`varchar(300)`): oczyszczony adres (ulica, miasto) zwrócony przez GeoWidget (pusty w trybie ręcznym).
 
-The same row can also be written by another plugin through the integration trigger `plgVmOnStoreParcelLockerForOrder`, for orders that are not created through the customer checkout. The table and columns are the same. See [Integration API for other plugins](#integration-api-for-other-plugins).
+Ten sam wiersz może też zapisać inna wtyczka przez wyzwalacz (trigger) integracji `plgVmOnStoreParcelLockerForOrder`. Służy on do zamówień, których klient nie składa w koszyku sklepu. Tabela i kolumny są te same. Zobacz [API integracji dla innych wtyczek](#api-integracji-dla-innych-wtyczek).
 
-## Integration API for other plugins
+## API integracji dla innych wtyczek
 
-Another plugin, such as a payment integration, may create VirtueMart orders from a server-to-server request that has no customer session. Such a plugin can store the customer's parcel locker for the order through the trigger `plgVmOnStoreParcelLockerForOrder`, available since 1.1.0. Normal checkout does not need it: the plugin stores the locker itself when the order is confirmed.
+Inna wtyczka, na przykład integracja płatności, może tworzyć zamówienia VirtueMart na podstawie żądania server-to-server, które nie ma sesji klienta. Taka wtyczka może zapisać paczkomat klienta dla zamówienia przez wyzwalacz `plgVmOnStoreParcelLockerForOrder`, dostępny od wersji 1.1.0. Zwykłe składanie zamówienia go nie potrzebuje: wtyczka sama zapisuje paczkomat, gdy klient potwierdza zamówienie.
 
-The trigger takes these parameters, in this order:
+Wyzwalacz przyjmuje te parametry, w tej kolejności:
 
-- `VirtueMartCart $cart`: the cart the order was created from. Products and prices must already be prepared, because the stored order weight and the free-shipping decision are computed from it. An empty `cartPrices` is tolerated and means no free shipping.
-- `array $order`: the array returned by `VirtueMartModelOrders::getOrder()` for the created order. It must contain `details` and `BT`, with `virtuemart_order_id`, `order_number`, `virtuemart_shipmentmethod_id` and `order_status`.
-- `string $lockerCode`: the InPost point code, for example `RSL218`.
-- `string $lockerAddress` (optional, default empty string): the locker address. It may be empty.
+- `VirtueMartCart $cart`: koszyk, z którego powstało zamówienie. Produkty i ceny muszą być już przygotowane, bo na ich podstawie wtyczka oblicza zapisywaną wagę zamówienia i decyduje o darmowej wysyłce. Puste `cartPrices` jest dopuszczalne i oznacza brak darmowej wysyłki.
+- `array $order`: tablica zwrócona przez `VirtueMartModelOrders::getOrder()` dla utworzonego zamówienia. Musi zawierać `details` i `BT` z polami `virtuemart_order_id`, `order_number`, `virtuemart_shipmentmethod_id` i `order_status`.
+- `string $lockerCode`: kod punktu InPost, na przykład `RSL218`.
+- `string $lockerAddress` (opcjonalny, domyślnie pusty ciąg znaków): adres paczkomatu. Może być pusty.
 
-The trigger uses the normal VirtueMart plugin event mechanism. The caller must import the `vmshipment` plugin group first, because `vDispatcher::trigger()` on Joomla 4 and 5 does not import plugins:
+Wyzwalacz korzysta ze standardowego mechanizmu zdarzeń wtyczek VirtueMart. Kod wywołujący musi najpierw zaimportować grupę wtyczek `vmshipment`, bo `vDispatcher::trigger()` w Joomla 4 i 5 nie importuje wtyczek:
 
 ```php
 vDispatcher::importVMPlugins('vmshipment');
@@ -98,28 +102,28 @@ $results = vDispatcher::trigger('plgVmOnStoreParcelLockerForOrder', [$cart, $ord
 $stored  = in_array(true, $results, true);
 ```
 
-The method returns the following values:
+Metoda zwraca następujące wartości:
 
-- `true`: the locker is stored for the order. This is also returned for an identical repeated call, where nothing is written again, and when an existing row for the order had an empty locker code (for example a row written for an order created in the VirtueMart back office). That row is then completed in place.
-- `false`: the input is invalid (no `BT` object, or an order ID that is not positive), the locker code is empty after sanitizing, a different locker is already stored for the order (it is not overwritten, and the conflict is logged with `vmError`), or nothing could be saved. When the shipment row cannot be stored, the locker is written to the order history instead and the result is still `true`. `false` means that both attempts failed.
-- `null`: not applicable. The order's shipment method is not a method of this plugin, or the method no longer exists.
+- `true`: paczkomat jest zapisany dla zamówienia. Wtyczka zwraca tę wartość także przy identycznym ponownym wywołaniu, gdy niczego nie zapisuje drugi raz. Zwraca ją również wtedy, gdy istniejący wiersz zamówienia miał pusty kod paczkomatu (na przykład wiersz zapisany dla zamówienia utworzonego w panelu administracyjnym VirtueMart). Wtyczka uzupełnia wtedy ten wiersz na miejscu.
+- `false`: dane wejściowe są nieprawidłowe (brak obiektu `BT` albo identyfikator zamówienia nie jest dodatni), kod paczkomatu jest pusty po oczyszczeniu, dla zamówienia jest już zapisany inny paczkomat (wtyczka go nie nadpisuje i zapisuje konflikt w dzienniku przez `vmError`) albo nie udało się niczego zapisać. Jeśli wiersza wysyłki nie da się zapisać, wtyczka zapisuje paczkomat w historii zamówienia i nadal zwraca `true`. Wynik `false` oznacza, że obie próby się nie udały.
+- `null`: nie dotyczy. Metoda dostawy zamówienia nie należy do tej wtyczki albo już nie istnieje.
 
-Joomla ignores `null` results of legacy plugin listeners. The array returned by `vDispatcher::trigger()` therefore contains only `true` or `false` values from this plugin. It is empty when the order does not use a parcel locker method, or when this plugin is not installed or not enabled. Nothing happens in those cases.
+Joomla pomija wyniki `null` starszych (legacy) odbiorników zdarzeń wtyczek. Dlatego tablica zwrócona przez `vDispatcher::trigger()` zawiera z tej wtyczki tylko wartości `true` lub `false`. Tablica jest pusta, gdy zamówienie nie używa metody dostawy do paczkomatu albo gdy ta wtyczka nie jest zainstalowana lub włączona. W takich przypadkach nic się nie dzieje.
 
-- **Idempotent:** calling the trigger again for the same order and locker code is safe. The trigger never adds a second row for an order that already has one.
-- **Session:** the trigger never reads or writes the session, and it never sets the confirmed-order session marker. It is therefore safe to call from an anonymous server request.
-- **Untrusted input:** HTML tags and control characters are removed, whitespace is collapsed, and the code and address are cut to 50 and 300 characters. Display code escapes the values on output.
-- **No getter:** the plugin does not offer an API to read the locker back.
+- **Idempotentność:** ponowne wywołanie wyzwalacza dla tego samego zamówienia i kodu paczkomatu jest bezpieczne. Wyzwalacz nigdy nie dodaje drugiego wiersza dla zamówienia, które już ma wiersz.
+- **Sesja:** wyzwalacz nigdy nie odczytuje ani nie zapisuje sesji i nigdy nie ustawia w sesji znacznika potwierdzonego zamówienia. Dlatego możesz go bezpiecznie wywołać z anonimowego żądania serwera.
+- **Niezaufane dane wejściowe:** wtyczka usuwa znaczniki HTML i znaki sterujące, scala białe znaki i przycina kod do 50 znaków, a adres do 300 znaków. Kod, który wyświetla te wartości, stosuje escaping przy wypisywaniu.
+- **Brak metody odczytu:** wtyczka nie udostępnia API do odczytu zapisanego paczkomatu.
 
-## Known Limitations
+## Znane ograniczenia
 
-- **Manual fallback validation:** Without a GeoWidget token, the manual text input accepts any text up to 50 characters (HTML tags and control characters are stripped, whitespace is collapsed) and does not verify whether the entered code exists in the InPost network.
-- **No CSRF token on the locker selection:** The posted locker code and address (`parcellocker_<method ID>` and `parcellocker_addr_<method ID>`) are not protected by a CSRF token. VirtueMart 4.8.10 itself does not check a token when its cart `updatecart` and `setshipment` tasks change the shipment or payment method, so the plugin follows the same model. The customer still sees the selected locker in the cart before confirming the order. In map mode the code comes from a read-only text field that the map fills in (the address from a hidden field), so a crafted POST can submit any text up to 50 characters. It is only sanitized, never checked against the InPost network, the same as in the manual fallback.
-- **Session locker scope:** Selected locker data is stored under prefixed session keys (`plgVmShipmentParcellocker.locker_code`, `plgVmShipmentParcellocker.locker_address`, `plgVmShipmentParcellocker.confirmed_order_id`). Single-method stores are unaffected; if multiple parcel locker methods are active simultaneously, selecting a locker updates the active session selection.
-- **Single GeoWidget environment per page:** Browser `CustomElementRegistry` only allows `<inpost-geowidget>` to be defined once per document. If a store publishes both a Production method and a Sandbox method on the same cart page, the first method opened determines which GeoWidget SDK is loaded (and the browser console logs a warning if the second method specifies a different SDK host).
-- **GeoWidget UI language:** InPost GeoWidget natively supports `pl`, `en`, and `uk`; other Joomla site languages (such as `cs-CZ`, `de-DE`, `es-ES`, `fr-FR`, `it-IT`, `nl-NL`, `pt-PT`, or `sk-SK`) fall back to `en`.
+- **Sprawdzanie kodu w trybie ręcznym:** bez tokenu GeoWidget ręczne pole tekstowe przyjmuje dowolny tekst do 50 znaków (wtyczka usuwa znaczniki HTML i znaki sterujące oraz scala białe znaki). Wtyczka nie sprawdza, czy wpisany kod istnieje w sieci InPost.
+- **Brak tokenu CSRF przy wyborze paczkomatu:** przesyłany kod i adres paczkomatu (`parcellocker_<method ID>` i `parcellocker_addr_<method ID>`) nie są chronione tokenem CSRF. Sam VirtueMart 4.8.10 nie sprawdza tokenu, gdy zadania koszyka `updatecart` i `setshipment` zmieniają metodę dostawy lub płatności, więc wtyczka działa tak samo. Klient nadal widzi wybrany paczkomat w koszyku, zanim potwierdzi zamówienie. W trybie mapy kod pochodzi z pola tekstowego tylko do odczytu, które wypełnia mapa (adres pochodzi z ukrytego pola). Dlatego spreparowane żądanie POST może przesłać dowolny tekst do 50 znaków. Wtyczka tylko go oczyszcza i nigdy nie sprawdza go w sieci InPost, tak samo jak w trybie ręcznym.
+- **Zakres paczkomatu w sesji:** wtyczka zapisuje dane wybranego paczkomatu w sesji pod kluczami z prefiksem (`plgVmShipmentParcellocker.locker_code`, `plgVmShipmentParcellocker.locker_address`, `plgVmShipmentParcellocker.confirmed_order_id`). Nie ma to znaczenia w sklepach z jedną metodą. Jeśli jednocześnie działa kilka metod dostawy do paczkomatu, wybór paczkomatu zmienia bieżący wybór zapisany w sesji.
+- **Jedno środowisko GeoWidget na stronie:** `CustomElementRegistry` przeglądarki pozwala zdefiniować `<inpost-geowidget>` tylko raz w dokumencie. Jeśli na tej samej stronie koszyka opublikujesz metodę ze środowiskiem Produkcja i metodę ze środowiskiem Sandbox, pierwsza otwarta metoda decyduje, które SDK GeoWidget się wczyta. Jeśli druga metoda wskazuje inny host SDK, przeglądarka zapisze ostrzeżenie w konsoli.
+- **Język interfejsu GeoWidget:** InPost GeoWidget obsługuje natywnie `pl`, `en` i `uk`. Przy innych językach witryny Joomla (np. `cs-CZ`, `de-DE`, `es-ES`, `fr-FR`, `it-IT`, `nl-NL`, `pt-PT` lub `sk-SK`) mapa używa języka `en`.
 
-## Development & Verification
+## Rozwój i testy
 
 ```bash
 # Install development tools (PHPStan, PHPCS with the Joomla standard)
@@ -139,11 +143,11 @@ composer test
 composer check
 ```
 
-## Reporting Bugs & Security Issues
+## Zgłaszanie błędów i problemów bezpieczeństwa
 
-- **Bugs and feature requests:** Please check existing issues first and open an issue using the [Bug Report](https://github.com/PlayerPL/vm-parcellocker/issues/new?template=bug_report.yml) or [Feature Request](https://github.com/PlayerPL/vm-parcellocker/issues/new?template=feature_request.yml) template. Reports missing required Joomla / VirtueMart / PHP versions or reproduction steps will be labeled `needs-info`.
-- **Security vulnerabilities:** Do **not** open a public issue. Follow the private reporting process in [`SECURITY.md`](SECURITY.md).
+- **Błędy i propozycje funkcji:** najpierw sprawdź istniejące zgłoszenia. Potem otwórz nowe zgłoszenie z szablonu [Zgłoszenie błędu](https://github.com/PlayerPL/vm-parcellocker/issues/new?template=bug_report.yml) lub [Propozycja funkcji](https://github.com/PlayerPL/vm-parcellocker/issues/new?template=feature_request.yml). Zgłoszenia bez wymaganych wersji Joomla / VirtueMart / PHP albo bez kroków do odtworzenia problemu dostaną etykietę `needs-info`.
+- **Podatności bezpieczeństwa:** **nie** otwieraj publicznego zgłoszenia. Postępuj zgodnie z procedurą prywatnego zgłaszania opisaną w [`SECURITY.md`](SECURITY.md).
 
-## License
+## Licencja
 
-Released under the **GNU General Public License v2.0 only** (`GPL-2.0-only`). See [`LICENSE`](LICENSE) for the full license text.
+Wtyczka jest udostępniona na licencji **GNU General Public License v2.0 only** (`GPL-2.0-only`). Pełny tekst licencji znajdziesz w pliku [`LICENSE`](LICENSE).
