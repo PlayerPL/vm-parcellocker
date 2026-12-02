@@ -1,10 +1,14 @@
-name: Bug report
-description: Report a problem with Parcel Locker Shipping for VirtueMart (InPost)
+name: Zgłoszenie błędu / Bug report
+description: Zgłoś problem z wtyczką Wysyłka do Paczkomatu (InPost) dla VirtueMart / Report a problem with Parcel Locker Shipping for VirtueMart (InPost)
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
+        Dziękujemy za zgłoszenie problemu.
+        **Nie** zgłaszaj tutaj podatności bezpieczeństwa. Postępuj zgodnie z [SECURITY.md](https://github.com/PlayerPL/vm-parcellocker/blob/main/SECURITY.md).
+        Zgłoszenia bez wersji albo bez kroków do odtworzenia problemu dostaną etykietę `needs-info`.
+
         Thanks for taking the time to report a problem.
         Please do **not** report security vulnerabilities here. Follow [SECURITY.md](https://github.com/PlayerPL/vm-parcellocker/blob/main/SECURITY.md) instead.
         Reports without versions or reproduction steps will be labeled `needs-info`.
@@ -12,7 +16,7 @@ body:
   - type: input
     id: plugin-version
     attributes:
-      label: Plugin version
+      label: Wersja wtyczki / Plugin version
       placeholder: "1.1.1"
     validations:
       required: true
@@ -20,7 +24,7 @@ body:
   - type: input
     id: joomla-version
     attributes:
-      label: Joomla version
+      label: Wersja Joomla / Joomla version
       placeholder: "5.4.10"
     validations:
       required: true
@@ -28,7 +32,7 @@ body:
   - type: input
     id: virtuemart-version
     attributes:
-      label: VirtueMart version
+      label: Wersja VirtueMart / VirtueMart version
       placeholder: "4.8.8.11687"
     validations:
       required: true
@@ -36,7 +40,7 @@ body:
   - type: input
     id: php-version
     attributes:
-      label: PHP version
+      label: Wersja PHP / PHP version
       placeholder: "8.3"
     validations:
       required: true
@@ -44,7 +48,7 @@ body:
   - type: dropdown
     id: mode
     attributes:
-      label: Locker selection mode
+      label: Sposób wyboru paczkomatu / Locker selection mode
       options:
         - GeoWidget map (token set, Production)
         - GeoWidget map (token set, Sandbox)
@@ -55,17 +59,17 @@ body:
   - type: input
     id: checkout
     attributes:
-      label: Template and checkout extension
-      description: Site template and any one-page checkout extension, if used.
-      placeholder: "Cassiopeia, standard VirtueMart cart"
+      label: Szablon i rozszerzenie koszyka / Template and checkout extension
+      description: Szablon witryny i rozszerzenie one-page checkout, jeśli go używasz. / Site template and any one-page checkout extension, if used.
+      placeholder: "Cassiopeia, standardowy koszyk VirtueMart / standard VirtueMart cart"
 
   - type: textarea
     id: steps
     attributes:
-      label: Steps to reproduce
+      label: Kroki do odtworzenia problemu / Steps to reproduce
       placeholder: |
-        1. Add a product to the cart
-        2. Choose the parcel locker shipment method
+        1. Dodaj produkt do koszyka / Add a product to the cart
+        2. Wybierz metodę dostawy do paczkomatu / Choose the parcel locker shipment method
         3. ...
     validations:
       required: true
@@ -73,28 +77,28 @@ body:
   - type: textarea
     id: expected
     attributes:
-      label: Expected behaviour
+      label: Oczekiwane działanie / Expected behaviour
     validations:
       required: true
 
   - type: textarea
     id: actual
     attributes:
-      label: Actual behaviour
+      label: Rzeczywiste działanie / Actual behaviour
     validations:
       required: true
 
   - type: textarea
     id: logs
     attributes:
-      label: Browser console errors or PHP log entries
-      description: Remove tokens, customer data and other private details before pasting.
+      label: Błędy z konsoli przeglądarki lub wpisy z dziennika PHP / Browser console errors or PHP log entries
+      description: Przed wklejeniem usuń tokeny, dane klientów i inne dane prywatne. / Remove tokens, customer data and other private details before pasting.
       render: text
 
   - type: checkboxes
     id: checks
     attributes:
-      label: Checks
+      label: Sprawdzenie / Checks
       options:
-        - label: I searched existing issues and this has not been reported yet.
+        - label: Przeszukano istniejące zgłoszenia i ten problem nie był jeszcze zgłoszony. / I searched existing issues and this has not been reported yet.
           required: true

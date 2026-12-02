@@ -1,31 +1,31 @@
-name: Feature request
-description: Suggest an improvement for Parcel Locker Shipping for VirtueMart (InPost)
+name: Propozycja funkcji / Feature request
+description: Zaproponuj ulepszenie wtyczki Wysyłka do Paczkomatu (InPost) dla VirtueMart / Suggest an improvement for Parcel Locker Shipping for VirtueMart (InPost)
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
       label: Problem
-      description: What are you trying to do, and what gets in the way?
+      description: Co chcesz zrobić i co ci w tym przeszkadza? / What are you trying to do, and what gets in the way?
     validations:
       required: true
 
   - type: textarea
     id: solution
     attributes:
-      label: Proposed solution
+      label: Proponowane rozwiązanie / Proposed solution
     validations:
       required: true
 
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives considered
+      label: Rozważane alternatywy / Alternatives considered
 
   - type: checkboxes
     id: checks
     attributes:
-      label: Checks
+      label: Sprawdzenie / Checks
       options:
-        - label: I searched existing issues and this has not been requested yet.
+        - label: Przeszukano istniejące zgłoszenia i ta propozycja nie była jeszcze zgłoszona. / I searched existing issues and this has not been requested yet.
           required: true
